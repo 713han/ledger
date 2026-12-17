@@ -94,8 +94,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const CSV_FIELDS=["id","date","recordType","category","subcategory","name","amount","creditCardId","bankAccountId","paymentMethod","isNonCashFlow","nonCashFlowType","settled","note","source","createdAt"];
 const DEFAULT_CONFIG={
   version:1,
-  expenseCategories:{"飲食":["早餐","中餐","晚餐","點心","飲料"],"交通":["捷運","公車","加油","停車","保養"],"生活":["日用品","房租","水電","電信","訂閱"],"購物":["衣物","3C","家電"],"娛樂":["遊戲","影音","聚餐"],"醫療":["門診","藥品"],"其他":["雜支"]},
-  incomeCategories:["薪資","獎金","利息","其他收入"],
+  expenseCategories:{"飲食費用":["正餐","下午茶","宵夜","點心","飲料","零食"],"生活":["民生必須品","家具","家電","醫療","日用雜費"],"交通費用":["自用車","大眾運輸","過路、停車費","其他"],"治裝費":["美容、美髮","衣物","其他"],"娛樂費":["展覽","出版品","住宿","入場卷"],"其他費用":["電子產品","郵寄、運費","閱讀","課程、進修"],"特殊":["婚喪喜慶","借貸支出","墊款","零用錢","非預定支出","退換貨"]},
+  incomeCategories:["薪資","借貸收入","中獎","拍賣","其他"],
   creditCards:[{id:"sinopac",name:"永豐"},{id:"cathay",name:"國泰"},{id:"ubear",name:"玉山 UBear"}],
   bankAccounts:[{id:"bank1",name:"銀行帳戶",openingBalance:0}],
   paymentMethods:["Linepay(信用卡)","Linepay(銀行帳戶)","街口(信用卡)","悠遊付(銀行帳戶)"]
@@ -163,7 +163,7 @@ function renderExpense(){
   for(const[cat,subs]of Object.entries(config.expenseCategories)){
     const catRecs=day.filter(r=>r.recordType==="支出"&&r.category===cat);
     const sum=catRecs.reduce((a,r)=>a+Number(r.amount||0),0);
-    const open=openCats[cat]!==undefined?openCats[cat]:(catRecs.length>0||cat==="飲食");
+    const open=openCats[cat]!==undefined?openCats[cat]:(catRecs.length>0||cat==="飲食費用");
     h+='<div class="cat"><button type="button" class="cathead" data-cat="'+esc(cat)+'"><span>'+(open?"▾ ":"▸ ")+esc(cat)+'</span><span class="sum">'+(sum?fmt(sum):"")+'</span></button>';
     if(open)for(const sub of subs){
       const rs=catRecs.filter(r=>r.subcategory===sub);const ssum=rs.reduce((a,r)=>a+Number(r.amount||0),0);
@@ -251,7 +251,7 @@ function renderOther(){
   h+='<div class="kv"><span>預期手上現金</span><b>'+fmt(exp)+'</b></div>';
   h+='<div class="editor" style="background:#fff;border:0;padding:6px 0"><label>實際手上現金（數錢包後輸入）</label><input id="actualCash" inputmode="numeric" value="'+esc(draft)+'" placeholder="數一數錢包多少錢"></div>';
   h+='<div class="kv"><span>差額（實際－預期）</span><b class="diff '+(diff===null?"":diff<0?"neg":"pos")+'" id="cashDiff">'+(diff===null?"—":fmt(diff))+'</b></div>';
-  h+='<p class="hint">差額是回憶線索：負的代表有支出沒記到。先輸入實際看差額，邊回憶邊補帳；想不起來就在支出記一筆「吃吃喝喝」沖銷（分類飲食）。差額處理完，按下面確認，基準重置為實際現金。</p>';
+  h+='<p class="hint">差額是回憶線索：負的代表有支出沒記到。先輸入實際看差額，邊回憶邊補帳；想不起來就在支出記一筆「吃吃喝喝」沖銷（分類飲食費用）。差額處理完，按下面確認，基準重置為實際現金。</p>';
   h+='<button type="button" class="primary" id="btnConfirmCash" style="width:100%;padding:11px 0">確認實際現金（重置對帳基準）</button></div>';
   h+='<div class="section"><h2>目前總現金</h2>';
   h+='<div class="kv"><span>手上現金（'+(draft===""?"預期":"實際")+'）</span><b>'+fmt(cashForTotal)+'</b></div>';
@@ -373,7 +373,7 @@ function saveOther(type){
   upsert(rec);delete otherEdit[type];render();toast("已儲存");
 }
 function bindMain(){
-  document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{const c=b.dataset.cat;const cur=openCats[c]!==undefined?openCats[c]:(dayRecords(selected).some(r=>r.recordType==="支出"&&r.category===c)||c==="飲食");openCats[c]=!cur;render();});
+  document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{const c=b.dataset.cat;const cur=openCats[c]!==undefined?openCats[c]:(dayRecords(selected).some(r=>r.recordType==="支出"&&r.category===c)||c==="飲食費用");openCats[c]=!cur;render();});
   document.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{const[cat,sub]=b.dataset.sub.split("|");editor={kind:"expense",category:cat,subcategory:sub,recordId:null};render();});
   document.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>{editor={kind:"income",category:b.dataset.inc,subcategory:"",recordId:null};render();});
   document.querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>{const r=records.find(x=>x.id===b.dataset.rec);if(!r)return;
