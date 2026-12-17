@@ -38,7 +38,7 @@ main{max-width:760px;margin:0 auto;padding:10px 12px calc(env(safe-area-inset-bo
 .editor{background:var(--green2);border-top:1px solid var(--line);padding:12px 14px}
 .editor label{display:block;font-size:13px;color:var(--muted);margin:8px 0 3px}
 .editor input,.editor select,.editor textarea{width:100%;font:inherit;font-size:17px;padding:10px;border:1px solid #c4d2cb;border-radius:10px;background:#fff;color:var(--ink)}
-.editor .row{display:flex;gap:8px;margin-top:12px}.editor .row button{flex:1;padding:11px 0}
+.editor .row{display:flex;gap:8px;margin-top:12px}.amtrow{display:flex;gap:8px}.amtrow input{flex:1;min-width:0}.opbtn{width:52px;font-size:20px;flex:none}.editor .row button{flex:1;padding:11px 0}
 .hint{font-size:13px;color:var(--muted);line-height:1.5}
 .section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .section h2{margin:0 0 10px;font-size:17px}
@@ -94,7 +94,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const CSV_FIELDS=["id","date","recordType","category","subcategory","name","amount","creditCardId","bankAccountId","paymentMethod","isNonCashFlow","nonCashFlowType","settled","note","source","createdAt"];
 const DEFAULT_CONFIG={
   version:1,
-  expenseCategories:{"飲食費用":["正餐","下午茶","宵夜","點心","飲料","零食"],"生活":["民生必須品","家具","家電","醫療","日用雜費"],"交通費用":["自用車","大眾運輸","過路、停車費","其他"],"治裝費":["美容、美髮","衣物","其他"],"娛樂費":["展覽","出版品","住宿","入場卷"],"其他費用":["電子產品","郵寄、運費","閱讀","課程、進修"],"特殊":["婚喪喜慶","借貸支出","墊款","零用錢","非預定支出","退換貨"]},
+  expenseCategories:{"飲食費用":["早餐","午餐","晚餐","下午茶","宵夜","點心","飲料","零食"],"生活":["民生必須品","家具","家電","醫療","日用雜費"],"交通費用":["自用車","大眾運輸","過路、停車費","其他"],"治裝費":["美容、美髮","衣物","其他"],"娛樂費":["展覽","出版品","住宿","入場卷"],"其他費用":["電子產品","郵寄、運費","閱讀","課程、進修"],"特殊":["婚喪喜慶","借貸支出","墊款","零用錢","非預定支出","退換貨"]},
   incomeCategories:["薪資","借貸收入","中獎","拍賣","其他"],
   creditCards:[{id:"sinopac",name:"永豐"},{id:"cathay",name:"國泰"},{id:"ubear",name:"玉山 UBear"}],
   bankAccounts:[{id:"bank1",name:"銀行帳戶",openingBalance:0}],
@@ -108,7 +108,9 @@ let panel="expense";
 let editor=null; // {kind:'expense'|'income',category,subcategory,recordId}
 let otherEdit={}; // type -> recordId
 let openCats={};
-function loadConfig(){try{const c=JSON.parse(localStorage.getItem("ledger_config"));if(c&&c.expenseCategories)return Object.assign(structuredClone(DEFAULT_CONFIG),c);}catch(e){}return structuredClone(DEFAULT_CONFIG);}
+function loadConfig(){try{const c=JSON.parse(localStorage.getItem("ledger_config"));if(c&&c.expenseCategories){const cfg=Object.assign(structuredClone(DEFAULT_CONFIG),c);
+  const food=cfg.expenseCategories["飲食費用"];if(Array.isArray(food)&&food.includes("正餐")){cfg.expenseCategories["飲食費用"]=food.flatMap(x=>x==="正餐"?["早餐","午餐","晚餐"]:[x]);localStorage.setItem("ledger_config",JSON.stringify(cfg));}
+  return cfg;}}catch(e){}return structuredClone(DEFAULT_CONFIG);}
 function loadRecords(){const out=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^ledger_records_\d{4}$/.test(k)){try{out.push(...JSON.parse(localStorage.getItem(k)||"[]"));}catch(e){}}}return out;}
 function loadCash(){try{const c=JSON.parse(localStorage.getItem("ledger_cash"));if(c&&typeof c.actual==="number")return c;}catch(e){}return{actual:0,baselineAt:new Date(0).toISOString(),draftActual:null};}
 function saveConfig(){localStorage.setItem("ledger_config",JSON.stringify(config));}
@@ -146,7 +148,7 @@ function recLine(r){
 function editorHTML(kind,cat,sub,rec){
   const r=rec||{};
   let h='<div class="editor" id="editorBox">';
-  h+='<label>金額（可打 120+80，退款打負數）</label><input id="fAmount" inputmode="decimal" placeholder="0" value="'+esc(rec?r.amount:"")+'">';
+  h+='<label>金額（可打 120+80，退款打負數）</label><div class="amtrow"><input id="fAmount" inputmode="decimal" placeholder="0" value="'+esc(rec?r.amount:"")+'"><button type="button" class="opbtn" data-op="+">＋</button><button type="button" class="opbtn" data-op="-">－</button></div>';
   h+='<label>品項（可不填，空值用'+esc(sub||cat)+'）</label><input id="fName" value="'+esc(rec?r.name:"")+'" placeholder="'+esc(sub||cat)+'">';
   if(kind==="expense"){
     h+='<label>信用卡（不選＝現金）</label><select id="fCard"><option value="">現金</option>'+config.creditCards.map(c=>'<option value="'+esc(c.id)+'"'+(r.creditCardId===c.id?" selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select>';
@@ -167,7 +169,7 @@ function renderExpense(){
     h+='<div class="cat"><button type="button" class="cathead" data-cat="'+esc(cat)+'"><span>'+(open?"▾ ":"▸ ")+esc(cat)+'</span><span class="sum">'+(sum?fmt(sum):"")+'</span></button>';
     if(open)for(const sub of subs){
       const rs=catRecs.filter(r=>r.subcategory===sub);const ssum=rs.reduce((a,r)=>a+Number(r.amount||0),0);
-      h+='<button type="button" class="subrow" data-sub="'+esc(cat)+"|"+esc(sub)+'"><span>'+esc(sub)+'</span><span class="sum">'+(ssum?fmt(ssum):"＋")+'</span></button>';
+      h+='<button type="button" class="subrow" data-sub="'+esc(cat)+"|"+esc(sub)+'"><span>'+esc(sub)+'</span><span class="sum">'+(ssum?fmt(ssum)+"　＋":"＋")+'</span></button>';
       rs.forEach(r=>{h+=recLine(r);if(editor&&editor.recordId===r.id)h+=editorHTML("expense",cat,sub,r);});
       if(editor&&editor.kind==="expense"&&!editor.recordId&&editor.category===cat&&editor.subcategory===sub)h+=editorHTML("expense",cat,sub,null);
     }
@@ -179,7 +181,7 @@ function renderIncome(){
   const day=dayRecords(selected);let h="";
   for(const cat of config.incomeCategories){
     const rs=day.filter(r=>r.recordType==="收入"&&r.category===cat);const sum=rs.reduce((a,r)=>a+Number(r.amount||0),0);
-    h+='<div class="cat"><button type="button" class="subrow" style="border-top:0;font-size:17px;font-weight:700" data-inc="'+esc(cat)+'"><span>'+esc(cat)+'</span><span class="sum">'+(sum?fmt(sum):"＋")+'</span></button>';
+    h+='<div class="cat"><button type="button" class="subrow" style="border-top:0;font-size:17px;font-weight:700" data-inc="'+esc(cat)+'"><span>'+esc(cat)+'</span><span class="sum">'+(sum?fmt(sum)+"　＋":"＋")+'</span></button>';
     rs.forEach(r=>{h+=recLine(r);if(editor&&editor.recordId===r.id)h+=editorHTML("income",cat,"",r);});
     if(editor&&editor.kind==="income"&&!editor.recordId&&editor.category===cat)h+=editorHTML("income",cat,"",null);
     h+='</div>';
@@ -213,23 +215,23 @@ function otherForm(type){
   if(type==="fixed"){
     const fund=r.creditCardId?"card:"+r.creditCardId:(r.bankAccountId?"bank:"+r.bankAccountId:"cash");
     h+='<label>名稱</label><input class="oName" value="'+esc(r.name||"")+'" placeholder="例如 車貸">';
-    h+='<label>金額（可打算式）</label><input class="oAmount" inputmode="decimal" value="'+esc(rec?r.amount:"")+'">';
+    h+='<label>金額（可打算式）</label><div class="amtrow"><input class="oAmount" inputmode="decimal" value="'+esc(rec?r.amount:"")+'"><button type="button" class="opbtn" data-op="+">＋</button><button type="button" class="opbtn" data-op="-">－</button></div>';
     h+='<label>分類</label><select class="oCat">'+["保險","水電","電信費","車貸","稅","其他"].map(c=>'<option'+(r.category===c?" selected":"")+'>'+c+'</option>').join("")+'</select>';
     h+='<label>資金來源</label><select class="oFund"><option value="cash"'+(fund==="cash"?" selected":"")+'>現金</option>'
       +config.creditCards.map(c=>'<option value="card:'+esc(c.id)+'"'+(fund==="card:"+c.id?" selected":"")+'>信用卡：'+esc(c.name)+'</option>').join("")
       +config.bankAccounts.map(b=>'<option value="bank:'+esc(b.id)+'"'+(fund==="bank:"+b.id?" selected":"")+'>銀行：'+esc(b.name)+'</option>').join("")+'</select>';
   }else if(type==="repay"){
     h+='<label>信用卡</label><select class="oCard">'+config.creditCards.map(c=>'<option value="'+esc(c.id)+'"'+(r.creditCardId===c.id?" selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select>';
-    h+='<label>還款金額</label><input class="oAmount" inputmode="decimal" value="'+esc(rec?r.amount:"")+'">';
+    h+='<label>還款金額</label><div class="amtrow"><input class="oAmount" inputmode="decimal" value="'+esc(rec?r.amount:"")+'"><button type="button" class="opbtn" data-op="+">＋</button><button type="button" class="opbtn" data-op="-">－</button></div>';
     h+='<label>從哪個銀行扣（不選＝現金還款）</label><select class="oBank"><option value="">現金</option>'+config.bankAccounts.map(b=>'<option value="'+esc(b.id)+'"'+(r.bankAccountId===b.id?" selected":"")+'>'+esc(b.name)+'</option>').join("")+'</select>';
   }else if(type==="bank"){
     h+='<label>銀行帳戶</label><select class="oBank">'+config.bankAccounts.map(b=>'<option value="'+esc(b.id)+'"'+(r.bankAccountId===b.id?" selected":"")+'>'+esc(b.name)+'</option>').join("")+'</select>';
     h+='<label>方向</label><select class="oDir">'+["存入","支出","提款"].map(c=>'<option'+(r.subcategory===c?" selected":"")+'>'+c+'</option>').join("")+'</select>';
-    h+='<label>金額</label><input class="oAmount" inputmode="decimal" value="'+esc(rec?r.amount:"")+'">';
+    h+='<label>金額</label><div class="amtrow"><input class="oAmount" inputmode="decimal" value="'+esc(rec?r.amount:"")+'"><button type="button" class="opbtn" data-op="+">＋</button><button type="button" class="opbtn" data-op="-">－</button></div>';
     h+='<label>名稱（可不填）</label><input class="oName" value="'+esc(r.name||"")+'" placeholder="例如 提款">';
   }else if(type==="advance"){
     h+='<label>代墊名稱（誰欠你）</label><input class="oName" value="'+esc(r.name||"")+'">';
-    h+='<label>金額</label><input class="oAmount" inputmode="decimal" value="'+esc(rec?r.amount:"")+'">';
+    h+='<label>金額</label><div class="amtrow"><input class="oAmount" inputmode="decimal" value="'+esc(rec?r.amount:"")+'"><button type="button" class="opbtn" data-op="+">＋</button><button type="button" class="opbtn" data-op="-">－</button></div>';
     h+='<label><input type="checkbox" class="oSettled" style="width:auto"'+(r.settled?" checked":"")+'> 已還清（settled）</label>';
   }
   h+='<label>備註（可不填）</label><input class="oNote" value="'+esc(r.note||"")+'">';
@@ -373,6 +375,8 @@ function saveOther(type){
   upsert(rec);delete otherEdit[type];render();toast("已儲存");
 }
 function bindMain(){
+  document.querySelectorAll("input,textarea").forEach(el=>{el.setAttribute("autocomplete","off");el.setAttribute("autocorrect","off");el.setAttribute("autocapitalize","off");el.setAttribute("spellcheck","false");});
+  document.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>{const inp=b.parentElement.querySelector("input");if(inp){inp.value+=b.dataset.op;inp.focus();}});
   document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{const c=b.dataset.cat;const cur=openCats[c]!==undefined?openCats[c]:(dayRecords(selected).some(r=>r.recordType==="支出"&&r.category===c)||c==="飲食費用");openCats[c]=!cur;render();});
   document.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{const[cat,sub]=b.dataset.sub.split("|");editor={kind:"expense",category:cat,subcategory:sub,recordId:null};render();});
   document.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>{editor={kind:"income",category:b.dataset.inc,subcategory:"",recordId:null};render();});
