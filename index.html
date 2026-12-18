@@ -157,6 +157,7 @@ function normalizeRecord(r){
 }
 let config=loadConfig();
 let records=loadRecords();
+ensureRecordCategories();
 let cash=loadCash();
 let selected=clampToYear(todayKey());
 let panel="expense";
@@ -164,6 +165,20 @@ let editor=null;
 let repayEdit=null;
 let advanceSel={person:(config.advancePersons[0]||"媽媽"),month:selected.slice(0,7)};
 let openCats={};
+function ensureRecordCategories(){
+  // 分類改名/刪除後，舊紀錄的分類自動加回分類樹，避免變隱形帳
+  let changed=false;
+  for(const r of records){
+    if(r.recordType==="支出"&&r.category){
+      if(!Array.isArray(config.expenseCategories[r.category])){config.expenseCategories[r.category]=[];changed=true;}
+      if(r.subcategory&&!config.expenseCategories[r.category].includes(r.subcategory)){config.expenseCategories[r.category].push(r.subcategory);changed=true;}
+    }else if(r.recordType==="收入"&&r.category&&!config.incomeCategories.includes(r.category)){
+      config.incomeCategories.push(r.category);changed=true;
+    }
+  }
+  if(changed)saveConfig();
+  return changed;
+}
 function loadConfig(){try{const c=JSON.parse(store.getItem("ledger_config"));if(c&&c.expenseCategories)return normalizeConfig(c);}catch(e){}return normalizeConfig(null);}
 function loadRecords(){const out=[];for(let i=0;i<store.length;i++){const k=store.key(i);if(/^ledger_records_\d{4}$/.test(k)){try{out.push(...JSON.parse(store.getItem(k)||"[]"));}catch(e){}}}return out.map(normalizeRecord);}
 function loadCash(){try{const c=JSON.parse(store.getItem("ledger_cash"));if(c&&typeof c.actual==="number")return c;}catch(e){}return{actual:0,baselineAt:new Date(0).toISOString(),draftActual:null};}
@@ -575,7 +590,7 @@ function applyImport(newConfig,newCash,newRecords,skipped,label){
   if(!confirm(msg))return false;
   if(newConfig){config=newConfig;saveConfig();}
   if(newCash&&typeof newCash.actual==="number"){cash=newCash;saveCash();}
-  records=records.filter(r=>!r.date.startsWith(y)).concat(inYear);saveRecords();
+  records=records.filter(r=>!r.date.startsWith(y)).concat(inYear);saveRecords();ensureRecordCategories();
   selected=clampToYear(selected);advanceSel={person:config.advancePersons[0]||"",month:selected.slice(0,7)};
   editor=null;repayEdit=null;render();toast(y+" 年匯入完成，共 "+inYear.length+" 筆");
   return true;
@@ -594,7 +609,7 @@ function init(){
         const data=JSON.parse(trimmed);
         if(!data.config||!data.config.expenseCategories)throw new Error("不是記帳設定 JSON");
         if(!confirm("匯入舊設定 JSON 將取代目前設定與現金對帳基準（紀錄不動）。確定嗎？"))return;
-        config=normalizeConfig(data.config);saveConfig();
+        config=normalizeConfig(data.config);saveConfig();ensureRecordCategories();
         if(data.cash&&typeof data.cash.actual==="number"){cash=data.cash;saveCash();}
         selected=clampToYear(selected);render();toast("設定已匯入");
       }else{
