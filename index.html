@@ -16,7 +16,7 @@
 header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 8px) 12px 8px}
 .toprow{display:flex;align-items:center;gap:8px}.toprow h1{font-size:19px;margin:0;flex:1}
 button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;color:var(--ink)}
-button:active{transform:scale(.98)}.primary{background:var(--green);color:#fff;border-color:var(--green);font-weight:700}
+button:active{transform:scale(.98)}button:disabled{opacity:.35}.primary{background:var(--green);color:#fff;border-color:var(--green);font-weight:700}
 .savebtn{font-size:16px;padding:9px 18px}.danger{color:var(--red);border-color:#eec5c2}
 .weekbar{display:flex;align-items:center;gap:4px;margin-top:8px}.weekbar .nav{padding:6px 10px}
 .week{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
@@ -37,11 +37,13 @@ main{max-width:760px;margin:0 auto;padding:10px 12px calc(env(safe-area-inset-bo
 .rec small{color:var(--muted);display:block;font-size:12px}.rec .amt{font-weight:700;white-space:nowrap}
 .editor{background:var(--green2);border-top:1px solid var(--line);padding:12px 14px}
 .editor label{display:block;font-size:13px;color:var(--muted);margin:8px 0 3px}
-.editor input,.editor select,.editor textarea{width:100%;font:inherit;font-size:17px;padding:10px;border:1px solid #c4d2cb;border-radius:10px;background:#fff;color:var(--ink)}
-.editor .row{display:flex;gap:8px;margin-top:12px}.amtrow{display:flex;gap:8px}.amtrow input{flex:1;min-width:0}.opbtn{width:52px;font-size:20px;flex:none}.editor .row button{flex:1;padding:11px 0}
+.editor input,.editor select,.editor textarea,.section input,.section select{width:100%;font:inherit;font-size:17px;padding:10px;border:1px solid #c4d2cb;border-radius:10px;background:#fff;color:var(--ink)}
+.editor .row,.section .row{display:flex;gap:8px;margin-top:12px}.amtrow{display:flex;gap:8px}.amtrow input{flex:1;min-width:0}.opbtn{width:52px;font-size:20px;flex:none}.editor .row button,.section .row button{flex:1;padding:11px 0}
+.checkrow{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink);margin-top:10px}
+.checkrow input{width:22px;height:22px;flex:none}
 .hint{font-size:13px;color:var(--muted);line-height:1.5}
 .section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
-.section h2{margin:0 0 10px;font-size:17px}
+.section h2{margin:0 0 10px;font-size:17px}.section label{display:block;font-size:13px;color:var(--muted);margin:8px 0 3px}
 .kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:15px}
 .kv:last-child{border-bottom:0}.kv b{white-space:nowrap}.diff{font-size:20px;font-weight:800}
 .diff.neg{color:var(--red)}.diff.pos{color:var(--green)}
@@ -76,8 +78,7 @@ textarea.json{font-family:ui-monospace,monospace;font-size:13px;min-height:110px
   </div>
 </header>
 <main id="main"></main>
-<input type="file" id="fileCsv" accept=".csv,text/csv" hidden>
-<input type="file" id="fileConfig" accept=".json,application/json" hidden>
+<input type="file" id="fileImport" accept=".md,.markdown,.csv,.json,text/markdown,text/csv,application/json" hidden>
 <dialog id="monthDialog"></dialog>
 <dialog id="settingsDialog"></dialog>
 <div class="toast" id="toast"></div>
@@ -91,39 +92,101 @@ const dateKey=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const parseDate=k=>{const[a,b,c]=k.split("-").map(Number);return new Date(a,b-1,c);};
 const todayKey=()=>dateKey(new Date());
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-const CSV_FIELDS=["id","date","recordType","category","subcategory","name","amount","creditCardId","bankAccountId","paymentMethod","isNonCashFlow","nonCashFlowType","settled","note","source","createdAt"];
+const store=(typeof localStorage!=="undefined")?localStorage:(()=>{const m={};return{get length(){return Object.keys(m).length;},key:i=>Object.keys(m)[i]??null,getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=String(v);},removeItem:k=>{delete m[k];}};})();
+const CSV_FIELDS=["id","date","recordType","category","subcategory","name","amount","fundSource","countInStats","advanceFor","repayCardId","paymentMethod","note","source","createdAt","creditCardId","bankAccountId"];
+const AUTO_NO_COUNT=["轉帳","信用卡繳款","投資"];
 const DEFAULT_CONFIG={
-  version:1,
-  expenseCategories:{"飲食費用":["早餐","午餐","晚餐","下午茶","宵夜","點心","飲料","零食"],"生活":["民生必須品","家具","家電","醫療","日用雜費"],"交通費用":["自用車","大眾運輸","過路、停車費","其他"],"治裝費":["美容、美髮","衣物","其他"],"娛樂費":["展覽","出版品","住宿","入場卷"],"其他費用":["電子產品","郵寄、運費","閱讀","課程、進修"],"特殊":["婚喪喜慶","借貸支出","墊款","零用錢","非預定支出","退換貨"]},
-  incomeCategories:["薪資","借貸收入","中獎","拍賣","其他"],
-  creditCards:[{id:"sinopac",name:"永豐"},{id:"cathay",name:"國泰"},{id:"ubear",name:"玉山 UBear"}],
+  version:2,
+  year:new Date().getFullYear(),
+  expenseCategories:{"飲食費用":["早餐","午餐","晚餐","下午茶","宵夜","點心","飲料","零食"],"生活":["民生必須品","家具","家電","醫療","日用雜費"],"交通費用":["自用車","大眾運輸","過路、停車費","其他"],"治裝費":["美容、美髮","衣物","其他"],"娛樂費":["展覽","出版品","住宿","入場卷"],"其他費用":["電子產品","郵寄、運費","閱讀","課程、進修"],"固定支出":["保險","水電","電信費","車貸","稅金"],"轉帳":["轉出","提款"],"投資":["買進","賣出","投資損益"],"特殊":["婚喪喜慶","借貸支出","墊款","零用錢","非預定支出","退換貨"]},
+  incomeCategories:["薪資","借貸收入","中獎","拍賣","轉帳","投資","其他"],
+  creditCards:[{id:"sinopac",name:"永豐",openingOwed:0},{id:"cathay",name:"國泰",openingOwed:0},{id:"ubear",name:"玉山 UBear",openingOwed:0}],
   bankAccounts:[{id:"bank1",name:"銀行帳戶",openingBalance:0}],
+  investmentAccounts:[{id:"stock",name:"股票",openingBalance:0},{id:"gold",name:"黃金",openingBalance:0}],
+  advancePersons:["媽媽"],
   paymentMethods:["Linepay(信用卡)","Linepay(銀行帳戶)","街口(信用卡)","悠遊付(銀行帳戶)"]
 };
+function normalizeConfig(c){
+  const cfg=Object.assign(structuredClone(DEFAULT_CONFIG),c||{});
+  cfg.year=Number(cfg.year)||new Date().getFullYear();
+  if(!cfg.expenseCategories||typeof cfg.expenseCategories!=="object")cfg.expenseCategories=structuredClone(DEFAULT_CONFIG.expenseCategories);
+  const food=cfg.expenseCategories["飲食費用"];
+  if(Array.isArray(food)&&food.includes("正餐"))cfg.expenseCategories["飲食費用"]=food.flatMap(x=>x==="正餐"?["早餐","午餐","晚餐"]:[x]);
+  for(const cat of["固定支出","轉帳","投資"])if(!cfg.expenseCategories[cat])cfg.expenseCategories[cat]=[...DEFAULT_CONFIG.expenseCategories[cat]];
+  if(!Array.isArray(cfg.incomeCategories)||!cfg.incomeCategories.length)cfg.incomeCategories=[...DEFAULT_CONFIG.incomeCategories];
+  for(const cat of["轉帳","投資"])if(!cfg.incomeCategories.includes(cat))cfg.incomeCategories.push(cat);
+  cfg.creditCards=(cfg.creditCards||[]).map(x=>({id:String(x.id),name:String(x.name||x.id),openingOwed:Number(x.openingOwed)||0}));
+  cfg.bankAccounts=(cfg.bankAccounts||[]).map(x=>({id:String(x.id),name:String(x.name||x.id),openingBalance:Number(x.openingBalance)||0}));
+  if(!Array.isArray(cfg.investmentAccounts))cfg.investmentAccounts=structuredClone(DEFAULT_CONFIG.investmentAccounts);
+  cfg.investmentAccounts=cfg.investmentAccounts.map(x=>({id:String(x.id),name:String(x.name||x.id),openingBalance:Number(x.openingBalance)||0}));
+  if(!Array.isArray(cfg.advancePersons))cfg.advancePersons=["媽媽"];
+  if(!Array.isArray(cfg.paymentMethods))cfg.paymentMethods=[...DEFAULT_CONFIG.paymentMethods];
+  return cfg;
+}
+function boolVal(v,def){if(v===true||v==="true"||v==="1"||v===1)return true;if(v===false||v==="false"||v==="0"||v===0)return false;return def;}
+// 舊模型紀錄（固定支出/銀行收支/信用卡還款/代墊、creditCardId/bankAccountId）轉新模型
+function normalizeRecord(r){
+  const out={id:r.id||uid(),date:r.date,recordType:r.recordType,category:r.category||"",subcategory:r.subcategory||"",
+    name:r.name||"",amount:Number(r.amount)||0,fundSource:r.fundSource||"",countInStats:boolVal(r.countInStats,undefined),
+    advanceFor:r.advanceFor||"",repayCardId:r.repayCardId||"",paymentMethod:r.paymentMethod||"",note:r.note||"",
+    source:r.source||"manual",createdAt:r.createdAt||new Date().toISOString()};
+  const legacyFund=()=>r.creditCardId?("信用卡:"+r.creditCardId):(r.bankAccountId?("銀行:"+r.bankAccountId):"現金");
+  if(out.recordType==="固定支出"){
+    out.subcategory=out.category==="稅"?"稅金":out.category;out.category="固定支出";out.recordType="支出";
+    if(!out.fundSource)out.fundSource=legacyFund();
+  }else if(out.recordType==="信用卡還款"){
+    out.recordType="支出";out.category="信用卡繳款";out.subcategory="繳款";
+    out.repayCardId=out.repayCardId||r.creditCardId||"";
+    if(!out.fundSource)out.fundSource=r.bankAccountId?("銀行:"+r.bankAccountId):"現金";
+    if(out.countInStats===undefined)out.countInStats=false;
+  }else if(out.recordType==="銀行收支"){
+    const dir=out.subcategory;
+    if(dir==="存入"){out.recordType="收入";out.category="轉帳";out.subcategory="轉入";}
+    else{out.recordType="支出";out.category="轉帳";out.subcategory=dir==="提款"?"提款":"轉出";}
+    if(!out.fundSource)out.fundSource=r.bankAccountId?("銀行:"+r.bankAccountId):"現金";
+    if(out.countInStats===undefined)out.countInStats=false;
+  }else if(out.recordType==="代墊"){
+    out.recordType="支出";out.category="特殊";out.subcategory="墊款";
+    if(!out.advanceFor)out.advanceFor=out.name;
+    if(!out.fundSource)out.fundSource="現金";
+    if(out.countInStats===undefined)out.countInStats=!boolVal(r.settled,false);
+  }
+  if(!out.fundSource)out.fundSource=legacyFund();
+  if(out.countInStats===undefined)out.countInStats=!AUTO_NO_COUNT.includes(out.category);
+  return out;
+}
 let config=loadConfig();
 let records=loadRecords();
 let cash=loadCash();
-let selected=todayKey();
+let selected=clampToYear(todayKey());
 let panel="expense";
-let editor=null; // {kind:'expense'|'income',category,subcategory,recordId}
-let otherEdit={}; // type -> recordId
+let editor=null;
+let repayEdit=null;
+let advanceSel={person:(config.advancePersons[0]||"媽媽"),month:selected.slice(0,7)};
 let openCats={};
-function loadConfig(){try{const c=JSON.parse(localStorage.getItem("ledger_config"));if(c&&c.expenseCategories){const cfg=Object.assign(structuredClone(DEFAULT_CONFIG),c);
-  const food=cfg.expenseCategories["飲食費用"];if(Array.isArray(food)&&food.includes("正餐")){cfg.expenseCategories["飲食費用"]=food.flatMap(x=>x==="正餐"?["早餐","午餐","晚餐"]:[x]);localStorage.setItem("ledger_config",JSON.stringify(cfg));}
-  return cfg;}}catch(e){}return structuredClone(DEFAULT_CONFIG);}
-function loadRecords(){const out=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^ledger_records_\d{4}$/.test(k)){try{out.push(...JSON.parse(localStorage.getItem(k)||"[]"));}catch(e){}}}return out;}
-function loadCash(){try{const c=JSON.parse(localStorage.getItem("ledger_cash"));if(c&&typeof c.actual==="number")return c;}catch(e){}return{actual:0,baselineAt:new Date(0).toISOString(),draftActual:null};}
-function saveConfig(){localStorage.setItem("ledger_config",JSON.stringify(config));}
-function saveCash(){localStorage.setItem("ledger_cash",JSON.stringify(cash));}
+function loadConfig(){try{const c=JSON.parse(store.getItem("ledger_config"));if(c&&c.expenseCategories)return normalizeConfig(c);}catch(e){}return normalizeConfig(null);}
+function loadRecords(){const out=[];for(let i=0;i<store.length;i++){const k=store.key(i);if(/^ledger_records_\d{4}$/.test(k)){try{out.push(...JSON.parse(store.getItem(k)||"[]"));}catch(e){}}}return out.map(normalizeRecord);}
+function loadCash(){try{const c=JSON.parse(store.getItem("ledger_cash"));if(c&&typeof c.actual==="number")return c;}catch(e){}return{actual:0,baselineAt:new Date(0).toISOString(),draftActual:null};}
+function saveConfig(){store.setItem("ledger_config",JSON.stringify(config));}
+function saveCash(){store.setItem("ledger_cash",JSON.stringify(cash));}
 function saveRecords(){
   const byYear={};records.forEach(r=>{const y=(r.date||todayKey()).slice(0,4);(byYear[y]=byYear[y]||[]).push(r);});
-  const old=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^ledger_records_\d{4}$/.test(k))old.push(k);}
-  old.forEach(k=>localStorage.removeItem(k));
-  Object.entries(byYear).forEach(([y,rs])=>localStorage.setItem("ledger_records_"+y,JSON.stringify(rs)));
+  const old=[];for(let i=0;i<store.length;i++){const k=store.key(i);if(/^ledger_records_\d{4}$/.test(k))old.push(k);}
+  old.forEach(k=>store.removeItem(k));
+  Object.entries(byYear).forEach(([y,rs])=>store.setItem("ledger_records_"+y,JSON.stringify(rs)));
 }
-function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200);}
+function clampToYear(k){const y=String(config.year);if(k.startsWith(y))return k;return k<y?y+"-01-01":y+"-12-31";}
+function toast(msg){const t=$("#toast");if(!t)return;t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200);}
 function cardName(id){const c=config.creditCards.find(x=>x.id===id);return c?c.name:id;}
 function bankName(id){const b=config.bankAccounts.find(x=>x.id===id);return b?b.name:id;}
+function investName(id){const b=config.investmentAccounts.find(x=>x.id===id);return b?b.name:id;}
+function fundLabel(f){
+  if(!f||f==="現金")return "現金";
+  if(f.startsWith("信用卡:"))return cardName(f.slice(4));
+  if(f.startsWith("銀行:"))return bankName(f.slice(3));
+  if(f.startsWith("投資:"))return investName(f.slice(3));
+  return f;
+}
 function evalAmount(str){
   const s=String(str||"").replace(/,/g,"").replace(/\s+/g,"");
   if(!/^[+-]?\d+(\.\d+)?([+-]\d+(\.\d+)?)*$/.test(s))return null;
@@ -131,31 +194,76 @@ function evalAmount(str){
   return{total:Math.round(total),expr:/[+-]/.test(s.slice(1))?s:""};
 }
 function dayRecords(date){return records.filter(r=>r.date===date);}
-function expenseTotal(date){return dayRecords(date).filter(r=>r.recordType==="支出"||r.recordType==="固定支出").reduce((a,r)=>a+Number(r.amount||0),0);}
+function expenseTotal(date){return dayRecords(date).filter(r=>r.recordType==="支出"&&r.countInStats).reduce((a,r)=>a+Number(r.amount||0),0);}
 function mondayOf(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());const dow=(x.getDay()+6)%7;x.setDate(x.getDate()-dow);return x;}
+function yearRecords(){return records.filter(r=>r.date.startsWith(String(config.year)));}
+function movementTime(r){const t=Date.parse(r.createdAt||"");return isNaN(t)?parseDate(r.date).getTime():t;}
+function expectedCash(){
+  const base=Date.parse(cash.baselineAt)||0;let v=Number(cash.actual)||0;
+  yearRecords().forEach(r=>{if(movementTime(r)<=base)return;const a=Number(r.amount||0);
+    if(r.recordType==="收入"&&r.fundSource==="現金")v+=a;
+    else if(r.recordType==="支出"&&r.fundSource==="現金")v-=a;
+    else if(r.recordType==="支出"&&r.category==="轉帳"&&r.subcategory==="提款"&&String(r.fundSource).startsWith("銀行:"))v+=a; // 舊版單筆提款
+  });return v;
+}
+function accountBalance(kind,id){
+  const list=kind==="銀行"?config.bankAccounts:config.investmentAccounts;
+  const acc=list.find(x=>x.id===id);let v=Number(acc?acc.openingBalance:0)||0;
+  const fund=kind+":"+id;
+  yearRecords().forEach(r=>{if(r.fundSource!==fund)return;const a=Number(r.amount||0);
+    if(r.recordType==="收入")v+=a;else if(r.recordType==="支出")v-=a;});
+  return v;
+}
+function bankBalance(id){return accountBalance("銀行",id);}
+function investBalance(id){return accountBalance("投資",id);}
+function cardOwed(id){
+  const c=config.creditCards.find(x=>x.id===id);let v=Number(c?c.openingOwed:0)||0;
+  yearRecords().forEach(r=>{const a=Number(r.amount||0);
+    if(r.recordType==="支出"&&r.fundSource==="信用卡:"+id)v+=a;
+    if(r.recordType==="支出"&&r.repayCardId===id)v-=a;});
+  return v;
+}
+function totalAssets(cashValue){
+  const bank=config.bankAccounts.reduce((a,b)=>a+bankBalance(b.id),0);
+  const inv=config.investmentAccounts.reduce((a,b)=>a+investBalance(b.id),0);
+  const owed=config.creditCards.reduce((a,c)=>a+cardOwed(c.id),0);
+  return cashValue+bank+inv-owed;
+}
 function renderWeek(){
   const mon=mondayOf(parseDate(selected));const names=["一","二","三","四","五","六","日"];let h="";
   for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);const k=dateKey(d);const amt=expenseTotal(k);
-    h+='<button type="button" class="day'+(k===selected?" sel":"")+(k===todayKey()?" today":"")+'" data-date="'+k+'"><small>週'+names[i]+'</small><b>'+d.getDate()+'</b><span class="amt">'+(amt?fmt(amt):"")+'</span></button>';}
+    const outYear=!k.startsWith(String(config.year));
+    h+='<button type="button" class="day'+(k===selected?" sel":"")+(k===todayKey()?" today":"")+'" data-date="'+k+'"'+(outYear?" disabled":"")+'><small>週'+names[i]+'</small><b>'+d.getDate()+'</b><span class="amt">'+(amt?fmt(amt):"")+'</span></button>';}
   $("#weekStrip").innerHTML=h;
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("sel",b.dataset.panel===panel));
 }
 function recLine(r){
-  const tags=[];if(r.creditCardId)tags.push(cardName(r.creditCardId));if(r.bankAccountId)tags.push(bankName(r.bankAccountId));
-  if(r.paymentMethod)tags.push(r.paymentMethod);if(r.note)tags.push(r.note);
-  return '<button type="button" class="rec" data-rec="'+esc(r.id)+'"><span>'+esc(r.name)+(tags.length?'<small>'+esc(tags.join("・"))+'</small>':"")+'</span><span class="amt">'+fmt(r.amount)+'</span></button>';
+  const tags=[fundLabel(r.fundSource)];
+  if(r.paymentMethod)tags.push(r.paymentMethod);
+  if(r.advanceFor)tags.push("墊款："+r.advanceFor);
+  if(!r.countInStats)tags.push("不計入統計");
+  if(r.note)tags.push(r.note);
+  return '<button type="button" class="rec" data-rec="'+esc(r.id)+'"><span>'+esc(r.name)+'<small>'+esc(tags.join("・"))+'</small></span><span class="amt">'+fmt(r.amount)+'</span></button>';
+}
+function fundOptions(current){
+  const opt=(v,label)=>'<option value="'+esc(v)+'"'+(current===v?" selected":"")+'>'+esc(label)+'</option>';
+  let h=opt("現金","現金");
+  if(config.creditCards.length)h+='<optgroup label="信用卡">'+config.creditCards.map(c=>opt("信用卡:"+c.id,c.name)).join("")+'</optgroup>';
+  if(config.bankAccounts.length)h+='<optgroup label="銀行帳戶">'+config.bankAccounts.map(b=>opt("銀行:"+b.id,b.name)).join("")+'</optgroup>';
+  if(config.investmentAccounts.length)h+='<optgroup label="投資帳戶">'+config.investmentAccounts.map(b=>opt("投資:"+b.id,b.name)).join("")+'</optgroup>';
+  return h;
 }
 function editorHTML(kind,cat,sub,rec){
   const r=rec||{};
+  const fund=rec?r.fundSource:"現金";
+  const count=rec?r.countInStats:!AUTO_NO_COUNT.includes(cat);
   let h='<div class="editor" id="editorBox">';
   h+='<label>金額（可打 120+80，退款打負數）</label><div class="amtrow"><input id="fAmount" inputmode="decimal" placeholder="0" value="'+esc(rec?r.amount:"")+'"><button type="button" class="opbtn" data-op="+">＋</button><button type="button" class="opbtn" data-op="-">－</button></div>';
   h+='<label>品項（可不填，空值用'+esc(sub||cat)+'）</label><input id="fName" value="'+esc(rec?r.name:"")+'" placeholder="'+esc(sub||cat)+'">';
-  if(kind==="expense"){
-    h+='<label>信用卡（不選＝現金）</label><select id="fCard"><option value="">現金</option>'+config.creditCards.map(c=>'<option value="'+esc(c.id)+'"'+(r.creditCardId===c.id?" selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select>';
-    h+='<label>電子支付方式（可不填）</label><select id="fPay"><option value="">無</option>'+config.paymentMethods.map(p=>'<option value="'+esc(p)+'"'+(r.paymentMethod===p?" selected":"")+'>'+esc(p)+'</option>').join("")+'</select>';
-  }else{
-    h+='<label>入帳銀行（不選＝現金收入，選了自動加銀行餘額）</label><select id="fBank"><option value="">現金</option>'+config.bankAccounts.map(b=>'<option value="'+esc(b.id)+'"'+(r.bankAccountId===b.id?" selected":"")+'>'+esc(b.name)+'</option>').join("")+'</select>';
-  }
+  h+='<label>資金來源</label><select id="fFund">'+fundOptions(fund)+'</select>';
+  h+='<label>電子支付方式（可不填）</label><select id="fPay"><option value="">無</option>'+config.paymentMethods.map(p=>'<option value="'+esc(p)+'"'+(r.paymentMethod===p?" selected":"")+'>'+esc(p)+'</option>').join("")+'</select>';
+  h+='<label>墊款對象（非墊款選無）</label><select id="fAdvance"><option value="">無</option>'+config.advancePersons.map(p=>'<option value="'+esc(p)+'"'+(r.advanceFor===p?" selected":"")+'>'+esc(p)+'</option>').join("")+'</select>';
+  h+='<label class="checkrow"><input type="checkbox" id="fCount"'+(count?" checked":"")+'> 計入統計</label>';
   h+='<label>備註 note（可不填）</label><input id="fNote" value="'+esc(r.note||"")+'">';
   h+='<div class="row"><button type="button" id="btnCancelEdit">取消</button>'+(rec?'<button type="button" class="danger" id="btnDeleteRec">刪除</button>':"")+'<button type="button" class="primary" id="btnSaveRec">儲存</button></div></div>';
   return h;
@@ -164,11 +272,11 @@ function renderExpense(){
   const day=dayRecords(selected);let h="";
   for(const[cat,subs]of Object.entries(config.expenseCategories)){
     const catRecs=day.filter(r=>r.recordType==="支出"&&r.category===cat);
-    const sum=catRecs.reduce((a,r)=>a+Number(r.amount||0),0);
+    const sum=catRecs.filter(r=>r.countInStats).reduce((a,r)=>a+Number(r.amount||0),0);
     const open=openCats[cat]!==undefined?openCats[cat]:(catRecs.length>0||cat==="飲食費用");
     h+='<div class="cat"><button type="button" class="cathead" data-cat="'+esc(cat)+'"><span>'+(open?"▾ ":"▸ ")+esc(cat)+'</span><span class="sum">'+(sum?fmt(sum):"")+'</span></button>';
     if(open)for(const sub of subs){
-      const rs=catRecs.filter(r=>r.subcategory===sub);const ssum=rs.reduce((a,r)=>a+Number(r.amount||0),0);
+      const rs=catRecs.filter(r=>r.subcategory===sub);const ssum=rs.filter(r=>r.countInStats).reduce((a,r)=>a+Number(r.amount||0),0);
       h+='<button type="button" class="subrow" data-sub="'+esc(cat)+"|"+esc(sub)+'"><span>'+esc(sub)+'</span><span class="sum">'+(ssum?fmt(ssum)+"　＋":"＋")+'</span></button>';
       rs.forEach(r=>{h+=recLine(r);if(editor&&editor.recordId===r.id)h+=editorHTML("expense",cat,sub,r);});
       if(editor&&editor.kind==="expense"&&!editor.recordId&&editor.category===cat&&editor.subcategory===sub)h+=editorHTML("expense",cat,sub,null);
@@ -180,7 +288,8 @@ function renderExpense(){
 function renderIncome(){
   const day=dayRecords(selected);let h="";
   for(const cat of config.incomeCategories){
-    const rs=day.filter(r=>r.recordType==="收入"&&r.category===cat);const sum=rs.reduce((a,r)=>a+Number(r.amount||0),0);
+    const rs=day.filter(r=>r.recordType==="收入"&&r.category===cat);
+    const sum=rs.filter(r=>r.countInStats).reduce((a,r)=>a+Number(r.amount||0),0);
     h+='<div class="cat"><button type="button" class="subrow" style="border-top:0;font-size:17px;font-weight:700" data-inc="'+esc(cat)+'"><span>'+esc(cat)+'</span><span class="sum">'+(sum?fmt(sum)+"　＋":"＋")+'</span></button>';
     rs.forEach(r=>{h+=recLine(r);if(editor&&editor.recordId===r.id)h+=editorHTML("income",cat,"",r);});
     if(editor&&editor.kind==="income"&&!editor.recordId&&editor.category===cat)h+=editorHTML("income",cat,"",null);
@@ -188,103 +297,73 @@ function renderIncome(){
   }
   return h;
 }
-function yearRecords(){const y=selected.slice(0,4);return records.filter(r=>r.date.startsWith(y));}
-function movementTime(r){const t=Date.parse(r.createdAt||"");return isNaN(t)?parseDate(r.date).getTime():t;}
-function expectedCash(){
-  const base=Date.parse(cash.baselineAt)||0;let v=Number(cash.actual)||0;
-  yearRecords().forEach(r=>{if(movementTime(r)<=base)return;const a=Number(r.amount||0);
-    if(r.recordType==="支出"&&!r.creditCardId)v-=a;
-    else if(r.recordType==="固定支出"&&!r.creditCardId&&!r.bankAccountId)v-=a;
-    else if(r.recordType==="收入"&&!r.bankAccountId)v+=a;
-    else if(r.recordType==="銀行收支"&&r.subcategory==="提款")v+=a;
-    else if(r.recordType==="信用卡還款"&&!r.bankAccountId)v-=a;
-  });return v;
-}
-function bankBalance(id){
-  const b=config.bankAccounts.find(x=>x.id===id);let v=Number(b?b.openingBalance:0)||0;
-  yearRecords().forEach(r=>{const a=Number(r.amount||0);if(r.bankAccountId!==id)return;
-    if(r.recordType==="收入")v+=a;
-    else if(r.recordType==="銀行收支")v+=(r.subcategory==="存入"?a:-a);
-    else if(r.recordType==="固定支出"||r.recordType==="信用卡還款")v-=a;
-  });return v;
-}
-function cardOwed(id){let v=0;yearRecords().forEach(r=>{const a=Number(r.amount||0);if(r.creditCardId!==id)return;
-  if(r.recordType==="支出"||r.recordType==="固定支出")v+=a;else if(r.recordType==="信用卡還款")v-=a;});return v;}
-function otherForm(type){
-  const rec=records.find(r=>r.id===otherEdit[type]);const r=rec||{};let h='<div class="editor" style="border-radius:10px;margin-top:10px" data-otherform="'+type+'">';
-  if(type==="fixed"){
-    const fund=r.creditCardId?"card:"+r.creditCardId:(r.bankAccountId?"bank:"+r.bankAccountId:"cash");
-    h+='<label>名稱</label><input class="oName" value="'+esc(r.name||"")+'" placeholder="例如 車貸">';
-    h+='<label>金額（可打算式）</label><div class="amtrow"><input class="oAmount" inputmode="decimal" value="'+esc(rec?r.amount:"")+'"><button type="button" class="opbtn" data-op="+">＋</button><button type="button" class="opbtn" data-op="-">－</button></div>';
-    h+='<label>分類</label><select class="oCat">'+["保險","水電","電信費","車貸","稅","其他"].map(c=>'<option'+(r.category===c?" selected":"")+'>'+c+'</option>').join("")+'</select>';
-    h+='<label>資金來源</label><select class="oFund"><option value="cash"'+(fund==="cash"?" selected":"")+'>現金</option>'
-      +config.creditCards.map(c=>'<option value="card:'+esc(c.id)+'"'+(fund==="card:"+c.id?" selected":"")+'>信用卡：'+esc(c.name)+'</option>').join("")
-      +config.bankAccounts.map(b=>'<option value="bank:'+esc(b.id)+'"'+(fund==="bank:"+b.id?" selected":"")+'>銀行：'+esc(b.name)+'</option>').join("")+'</select>';
-  }else if(type==="repay"){
-    h+='<label>信用卡</label><select class="oCard">'+config.creditCards.map(c=>'<option value="'+esc(c.id)+'"'+(r.creditCardId===c.id?" selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select>';
-    h+='<label>還款金額</label><div class="amtrow"><input class="oAmount" inputmode="decimal" value="'+esc(rec?r.amount:"")+'"><button type="button" class="opbtn" data-op="+">＋</button><button type="button" class="opbtn" data-op="-">－</button></div>';
-    h+='<label>從哪個銀行扣（不選＝現金還款）</label><select class="oBank"><option value="">現金</option>'+config.bankAccounts.map(b=>'<option value="'+esc(b.id)+'"'+(r.bankAccountId===b.id?" selected":"")+'>'+esc(b.name)+'</option>').join("")+'</select>';
-  }else if(type==="bank"){
-    h+='<label>銀行帳戶</label><select class="oBank">'+config.bankAccounts.map(b=>'<option value="'+esc(b.id)+'"'+(r.bankAccountId===b.id?" selected":"")+'>'+esc(b.name)+'</option>').join("")+'</select>';
-    h+='<label>方向</label><select class="oDir">'+["存入","支出","提款"].map(c=>'<option'+(r.subcategory===c?" selected":"")+'>'+c+'</option>').join("")+'</select>';
-    h+='<label>金額</label><div class="amtrow"><input class="oAmount" inputmode="decimal" value="'+esc(rec?r.amount:"")+'"><button type="button" class="opbtn" data-op="+">＋</button><button type="button" class="opbtn" data-op="-">－</button></div>';
-    h+='<label>名稱（可不填）</label><input class="oName" value="'+esc(r.name||"")+'" placeholder="例如 提款">';
-  }else if(type==="advance"){
-    h+='<label>代墊名稱（誰欠你）</label><input class="oName" value="'+esc(r.name||"")+'">';
-    h+='<label>金額</label><div class="amtrow"><input class="oAmount" inputmode="decimal" value="'+esc(rec?r.amount:"")+'"><button type="button" class="opbtn" data-op="+">＋</button><button type="button" class="opbtn" data-op="-">－</button></div>';
-    h+='<label><input type="checkbox" class="oSettled" style="width:auto"'+(r.settled?" checked":"")+'> 已還清（settled）</label>';
-  }
-  h+='<label>備註（可不填）</label><input class="oNote" value="'+esc(r.note||"")+'">';
-  h+='<div class="row">'+(rec?'<button type="button" class="danger" data-otherdel="'+type+'">刪除</button><button type="button" data-othercancel="'+type+'">取消編輯</button>':"")
-    +'<button type="button" class="primary" data-othersave="'+type+'">'+(rec?"儲存修改":"新增")+'</button></div></div>';
-  return h;
-}
-function otherList(type,filterFn){
-  const rs=dayRecords(selected).filter(filterFn);
-  if(!rs.length)return '<p class="hint">這天還沒有紀錄。</p>';
-  return rs.map(r=>'<button type="button" class="rec" style="padding-left:14px" data-otherrec="'+type+"|"+esc(r.id)+'"><span>'+esc(r.name)+'<small>'+esc([r.category,r.subcategory,r.creditCardId?cardName(r.creditCardId):"",r.bankAccountId?bankName(r.bankAccountId):"",r.settled?"已還清":""].filter(Boolean).join("・"))+'</small></span><span class="amt">'+fmt(r.amount)+'</span></button>').join("");
+function unsettledAdvances(person,month){
+  return records.filter(r=>r.advanceFor===person&&r.date.startsWith(month)&&r.countInStats)
+    .sort((a,b)=>a.date.localeCompare(b.date)||String(a.createdAt).localeCompare(String(b.createdAt)));
 }
 function renderOther(){
   const exp=expectedCash();const draft=cash.draftActual===null||cash.draftActual===undefined?"":cash.draftActual;
   const diff=draft===""?null:Number(draft)-exp;
-  const bankTotal=config.bankAccounts.reduce((a,b)=>a+bankBalance(b.id),0);
   const cashForTotal=draft===""?exp:Number(draft);
   let h='<div class="section"><h2>現金對帳（最重要）</h2>';
   h+='<div class="kv"><span>預期手上現金</span><b>'+fmt(exp)+'</b></div>';
-  h+='<div class="editor" style="background:#fff;border:0;padding:6px 0"><label>實際手上現金（數錢包後輸入）</label><input id="actualCash" inputmode="numeric" value="'+esc(draft)+'" placeholder="數一數錢包多少錢"></div>';
+  h+='<label>實際手上現金（數錢包後輸入）</label><input id="actualCash" inputmode="numeric" value="'+esc(draft)+'" placeholder="數一數錢包多少錢">';
   h+='<div class="kv"><span>差額（實際－預期）</span><b class="diff '+(diff===null?"":diff<0?"neg":"pos")+'" id="cashDiff">'+(diff===null?"—":fmt(diff))+'</b></div>';
   h+='<p class="hint">差額是回憶線索：負的代表有支出沒記到。先輸入實際看差額，邊回憶邊補帳；想不起來就在支出記一筆「吃吃喝喝」沖銷（分類飲食費用）。差額處理完，按下面確認，基準重置為實際現金。</p>';
   h+='<button type="button" class="primary" id="btnConfirmCash" style="width:100%;padding:11px 0">確認實際現金（重置對帳基準）</button></div>';
-  h+='<div class="section"><h2>目前總現金</h2>';
+  h+='<div class="section"><h2>對帳總覽</h2>';
   h+='<div class="kv"><span>手上現金（'+(draft===""?"預期":"實際")+'）</span><b>'+fmt(cashForTotal)+'</b></div>';
   config.bankAccounts.forEach(b=>{h+='<div class="kv"><span>銀行：'+esc(b.name)+'</span><b>'+fmt(bankBalance(b.id))+'</b></div>';});
-  h+='<div class="kv"><span><b>總現金（手上＋銀行）</b></span><b>'+fmt(cashForTotal+bankTotal)+'</b></div>';
-  config.creditCards.forEach(c=>{const o=cardOwed(c.id);if(o)h+='<div class="kv"><span>信用卡欠款：'+esc(c.name)+'</span><b>'+fmt(o)+'</b></div>';});
-  const adv=yearRecords().filter(r=>r.recordType==="代墊"&&!r.settled).reduce((a,r)=>a+Number(r.amount||0),0);
-  if(adv)h+='<div class="kv"><span>代墊應收（未還清）</span><b>'+fmt(adv)+'</b></div>';
-  h+='</div>';
-  h+='<div class="section"><h2>固定支出</h2><p class="hint">保險、水電、電信費、車貸、中華民國萬萬稅，自己手動記。</p>'+otherList("fixed",r=>r.recordType==="固定支出")+otherForm("fixed")+'</div>';
-  h+='<div class="section"><h2>信用卡還款</h2>'+otherList("repay",r=>r.recordType==="信用卡還款")+otherForm("repay")+'</div>';
-  h+='<div class="section"><h2>銀行收支</h2><p class="hint">提款會扣銀行、自動加進預期手上現金。</p>'+otherList("bank",r=>r.recordType==="銀行收支")+otherForm("bank")+'</div>';
-  h+='<div class="section"><h2>代墊應收</h2>'+otherList("advance",r=>r.recordType==="代墊")+otherForm("advance")+'</div>';
+  config.investmentAccounts.forEach(b=>{h+='<div class="kv"><span>投資：'+esc(b.name)+'（成本）</span><b>'+fmt(investBalance(b.id))+'</b></div>';});
+  config.creditCards.forEach(c=>{h+='<div class="kv"><span>信用卡尚欠：'+esc(c.name)+'</span><b>'+fmt(cardOwed(c.id))+'</b></div>';});
+  h+='<div class="kv"><span><b>總資產（現金＋銀行＋投資－卡尚欠）</b></span><b>'+fmt(totalAssets(cashForTotal))+'</b></div></div>';
+  // 信用卡還款（每月輸入，負債沖銷）
+  const ym=selected.slice(0,7);
+  const repays=records.filter(r=>r.repayCardId&&r.date.startsWith(ym)).sort((a,b)=>a.date.localeCompare(b.date));
+  const rr=repayEdit?records.find(r=>r.id===repayEdit):null;
+  h+='<div class="section"><h2>信用卡還款</h2><p class="hint">每月輸入一次：哪張卡、哪天、還多少、從哪扣。沖銷尚欠，不進支出統計。</p>';
+  h+=repays.length?repays.map(r=>'<button type="button" class="rec" style="padding-left:14px" data-repayrec="'+esc(r.id)+'"><span>'+esc(r.date+"　"+cardName(r.repayCardId))+'<small>'+esc(fundLabel(r.fundSource))+'</small></span><span class="amt">'+fmt(r.amount)+'</span></button>').join(""):'<p class="hint">本月還沒有還款紀錄。</p>';
+  h+='<label>信用卡</label><select id="rpCard">'+config.creditCards.map(c=>'<option value="'+esc(c.id)+'"'+(rr&&rr.repayCardId===c.id?" selected":"")+'>'+esc(c.name)+'（尚欠 '+fmt(cardOwed(c.id))+'）</option>').join("")+'</select>';
+  h+='<label>還款日期</label><input id="rpDate" type="date" value="'+esc(rr?rr.date:selected)+'">';
+  h+='<label>還款金額</label><div class="amtrow"><input id="rpAmount" inputmode="decimal" value="'+esc(rr?rr.amount:"")+'"><button type="button" class="opbtn" data-op="+">＋</button><button type="button" class="opbtn" data-op="-">－</button></div>';
+  h+='<label>從哪裡扣</label><select id="rpFund"><option value="現金"'+(rr&&rr.fundSource==="現金"?" selected":"")+'>現金</option>'
+    +config.bankAccounts.map(b=>'<option value="銀行:'+esc(b.id)+'"'+(rr&&rr.fundSource==="銀行:"+b.id?" selected":"")+'>銀行：'+esc(b.name)+'</option>').join("")+'</select>';
+  h+='<div class="row">'+(rr?'<button type="button" class="danger" id="btnRepayDelete">刪除</button><button type="button" id="btnRepayCancel">取消編輯</button>':"")
+    +'<button type="button" class="primary" id="btnRepaySave">'+(rr?"儲存修改":"新增還款")+'</button></div></div>';
+  // 墊款月結
+  const advs=unsettledAdvances(advanceSel.person,advanceSel.month);
+  const advTotal=advs.reduce((a,r)=>a+Number(r.amount||0),0);
+  h+='<div class="section"><h2>墊款月結</h2>';
+  h+='<label>墊款對象</label><select id="advPerson">'+config.advancePersons.map(p=>'<option value="'+esc(p)+'"'+(advanceSel.person===p?" selected":"")+'>'+esc(p)+'</option>').join("")+'</select>';
+  h+='<label>月份</label><input id="advMonth" type="month" value="'+esc(advanceSel.month)+'">';
+  h+=advs.length?advs.map(r=>'<div class="kv"><span>'+esc(r.date+"　"+r.name)+'</span><b>'+fmt(r.amount)+'</b></div>').join(""):'<p class="hint">這個月沒有未結清墊款。</p>';
+  h+='<div class="kv"><span><b>未結清總額（'+advs.length+' 筆）</b></span><b>'+fmt(advTotal)+'</b></div>';
+  h+='<div class="row"><button type="button" id="btnAdvExport"'+(advs.length?"":" disabled")+'>匯出結帳檔</button>'
+    +'<button type="button" class="primary" id="btnAdvSettle"'+(advs.length?"":" disabled")+'>結清（切不計入）</button></div>';
+  h+='<p class="hint">結清後這批改為不計入統計，沒有 undo；切錯就重新匯入主檔。還錢進現金請另外記一筆收入（資金來源現金、不計入統計）。</p></div>';
   h+=renderStats();
-  h+='<div class="section"><h2>設定</h2><p class="hint">信用卡、銀行期初餘額、電子支付選項、分類。</p><button type="button" id="btnSettings" style="width:100%;padding:11px 0">開啟設定</button></div>';
+  h+='<div class="section"><h2>設定</h2><p class="hint">年份、信用卡年初未出帳、銀行與投資期初、墊款對象、分類。存檔匯出的是單一 Markdown 主檔（setting＋data）。</p><button type="button" id="btnSettings" style="width:100%;padding:11px 0">開啟設定</button></div>';
   return h;
 }
 function renderStats(){
-  const ym=selected.slice(0,7);const ms=records.filter(r=>r.date.startsWith(ym));
-  const exp=ms.filter(r=>r.recordType==="支出"||r.recordType==="固定支出").reduce((a,r)=>a+Number(r.amount||0),0);
+  const ym=selected.slice(0,7);const ms=records.filter(r=>r.date.startsWith(ym)&&r.countInStats);
+  const exp=ms.filter(r=>r.recordType==="支出").reduce((a,r)=>a+Number(r.amount||0),0);
   const inc=ms.filter(r=>r.recordType==="收入").reduce((a,r)=>a+Number(r.amount||0),0);
-  const byCat={};ms.filter(r=>r.recordType==="支出"||r.recordType==="固定支出").forEach(r=>{byCat[r.category]=(byCat[r.category]||0)+Number(r.amount||0);});
-  let h='<div class="section"><h2>'+esc(ym)+' 基本統計</h2>';
-  h+='<div class="kv"><span>本月支出（含固定）</span><b>'+fmt(exp)+'</b></div><div class="kv"><span>本月收入</span><b>'+fmt(inc)+'</b></div>';
+  const byCat={};ms.filter(r=>r.recordType==="支出").forEach(r=>{byCat[r.category]=(byCat[r.category]||0)+Number(r.amount||0);});
+  let h='<div class="section"><h2>'+esc(ym)+' 基本統計（只算計入統計）</h2>';
+  h+='<div class="kv"><span>本月支出</span><b>'+fmt(exp)+'</b></div><div class="kv"><span>本月收入</span><b>'+fmt(inc)+'</b></div>';
   Object.entries(byCat).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>{h+='<div class="kv"><span>'+esc(c)+'</span><b>'+fmt(v)+'</b></div>';});
+  config.creditCards.forEach(c=>{
+    const spent=records.filter(r=>r.date.startsWith(ym)&&r.recordType==="支出"&&r.fundSource==="信用卡:"+c.id)
+      .reduce((a,r)=>a+Number(r.amount||0),0);
+    h+='<div class="kv"><span>'+esc(c.name)+' 本月刷卡／目前尚欠</span><b>'+fmt(spent)+'／'+fmt(cardOwed(c.id))+'</b></div>';
+  });
   return h+'</div>';
 }
 function render(){
   renderWeek();
   const d=parseDate(selected);const names=["日","一","二","三","四","五","六"];
-  let h='<div class="dateline"><b>'+selected+'（週'+names[d.getDay()]+'）</b><span>當日支出 '+fmt(expenseTotal(selected))+'</span></div>';
+  let h='<div class="dateline"><b>'+selected+'（週'+names[d.getDay()]+'）</b><span>'+config.year+' 年・當日支出 '+fmt(expenseTotal(selected))+'</span></div>';
   h+=panel==="expense"?renderExpense():panel==="income"?renderIncome():renderOther();
   $("#main").innerHTML=h;bindMain();
   const amt=$("#fAmount");if(amt&&editor)amt.focus();
@@ -292,46 +371,58 @@ function render(){
 function renderMonth(){
   const d=parseDate(selected);const y=d.getFullYear(),m=d.getMonth();
   const first=new Date(y,m,1);const startOffset=(first.getDay()+6)%7;const days=new Date(y,m+1,0).getDate();
-  let h='<div style="display:flex;justify-content:space-between;align-items:center"><button type="button" id="mPrev">‹</button><b>'+y+' 年 '+(m+1)+' 月</b><button type="button" id="mNext">›</button></div>';
+  let h='<div style="display:flex;justify-content:space-between;align-items:center"><button type="button" id="mPrev"'+(m===0?" disabled":"")+'>‹</button><b>'+y+' 年 '+(m+1)+' 月</b><button type="button" id="mNext"'+(m===11?" disabled":"")+'>›</button></div>';
   h+='<div class="mhead"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div><div class="monthgrid">';
   for(let i=0;i<startOffset;i++)h+='<div></div>';
   for(let day=1;day<=days;day++){const k=dateKey(new Date(y,m,day));const amt=expenseTotal(k);
     h+='<button type="button" class="mday'+(k===selected?" sel":"")+'" data-mdate="'+k+'">'+day+'<small>'+(amt?fmt(amt):"")+'</small></button>';}
-  h+='</div><p class="hint">每格是當日支出總額，點日期跳過去記帳。</p>';
+  h+='</div><p class="hint">每格是當日支出總額（計入統計），點日期跳過去記帳。年份綁定 '+config.year+' 年。</p>';
   const dlg=$("#monthDialog");dlg.innerHTML=h;
   dlg.querySelectorAll("[data-mdate]").forEach(b=>b.onclick=()=>{selected=b.dataset.mdate;editor=null;dlg.close();render();});
-  $("#mPrev").onclick=()=>{selected=dateKey(new Date(y,m-1,1));renderMonth();render();};
-  $("#mNext").onclick=()=>{selected=dateKey(new Date(y,m+1,1));renderMonth();render();};
+  const pv=$("#mPrev"),nx=$("#mNext");
+  if(pv)pv.onclick=()=>{selected=dateKey(new Date(y,m-1,1));renderMonth();render();};
+  if(nx)nx.onclick=()=>{selected=dateKey(new Date(y,m+1,1));renderMonth();render();};
 }
 function renderSettings(){
   const dlg=$("#settingsDialog");
   dlg.innerHTML='<h2 style="margin-top:0">設定</h2>'
   +'<div class="editor" style="background:#fff;border:0;padding:0">'
-  +'<label>信用卡（一行一張，格式 id|名稱）</label><textarea class="json" id="setCards">'+esc(config.creditCards.map(c=>c.id+"|"+c.name).join("\n"))+'</textarea>'
+  +'<label>年份（表單只處理這一年，一年一份主檔）</label><input id="setYear" inputmode="numeric" value="'+esc(config.year)+'">'
+  +'<label>信用卡（一行一張，格式 id|名稱|年初未出帳）</label><textarea class="json" id="setCards">'+esc(config.creditCards.map(c=>c.id+"|"+c.name+"|"+(c.openingOwed||0)).join("\n"))+'</textarea>'
   +'<label>銀行帳戶（一行一個，格式 id|名稱|期初餘額）</label><textarea class="json" id="setBanks">'+esc(config.bankAccounts.map(b=>b.id+"|"+b.name+"|"+(b.openingBalance||0)).join("\n"))+'</textarea>'
+  +'<label>投資帳戶（一行一個，格式 id|名稱|期初金額）</label><textarea class="json" id="setInvests">'+esc(config.investmentAccounts.map(b=>b.id+"|"+b.name+"|"+(b.openingBalance||0)).join("\n"))+'</textarea>'
+  +'<label>墊款對象（一行一個）</label><textarea class="json" id="setAdvancePersons">'+esc(config.advancePersons.join("\n"))+'</textarea>'
   +'<label>電子支付方式（一行一個）</label><textarea class="json" id="setPays">'+esc(config.paymentMethods.join("\n"))+'</textarea>'
   +'<label>支出分類 JSON（大分類：[子分類]）</label><textarea class="json" id="setCats">'+esc(JSON.stringify(config.expenseCategories,null,1))+'</textarea>'
   +'<label>收入分類（一行一個）</label><textarea class="json" id="setIncCats">'+esc(config.incomeCategories.join("\n"))+'</textarea>'
-  +'<div class="row"><button type="button" id="btnExportConfig">匯出設定 JSON</button><button type="button" id="btnImportConfig">匯入設定 JSON</button></div>'
-  +'<p class="hint">設定 JSON 含信用卡、銀行期初、分類、支付方式與現金對帳基準，換手機時先匯入設定再匯入 CSV，餘額才接得上。</p>'
+  +'<p class="hint">存檔按鈕匯出單一 Markdown 主檔（# setting 的 JSON＋# data 的 CSV）。匯入也吃舊 CSV 與舊設定 JSON。</p>'
   +'<div class="row"><button type="button" id="btnCloseSettings">取消</button><button type="button" class="primary" id="btnSaveSettings">儲存設定</button></div></div>';
   $("#btnCloseSettings").onclick=()=>dlg.close();
-  $("#btnExportConfig").onclick=exportConfig;
-  $("#btnImportConfig").onclick=()=>$("#fileConfig").click();
   $("#btnSaveSettings").onclick=()=>{
     try{
       const cats=JSON.parse($("#setCats").value);
       if(!cats||typeof cats!=="object"||Array.isArray(cats))throw new Error("分類 JSON 格式不對");
-      config.expenseCategories=cats;
-      config.incomeCategories=$("#setIncCats").value.split("\n").map(s=>s.trim()).filter(Boolean);
-      config.creditCards=$("#setCards").value.split("\n").map(s=>s.trim()).filter(Boolean).map(line=>{const[id,...rest]=line.split("|");return{id:id.trim(),name:(rest.join("|")||id).trim()};});
-      config.bankAccounts=$("#setBanks").value.split("\n").map(s=>s.trim()).filter(Boolean).map(line=>{const p=line.split("|");return{id:p[0].trim(),name:(p[1]||p[0]).trim(),openingBalance:Number(p[2]||0)||0};});
-      config.paymentMethods=$("#setPays").value.split("\n").map(s=>s.trim()).filter(Boolean);
-      saveConfig();dlg.close();render();toast("設定已儲存");
+      const year=Number($("#setYear").value);
+      if(!Number.isInteger(year)||year<1900||year>2200)throw new Error("年份不對");
+      const parseAcc=(text,field)=>text.split("\n").map(s=>s.trim()).filter(Boolean).map(line=>{
+        const p=line.split("|");const o={id:p[0].trim(),name:(p[1]||p[0]).trim()};o[field]=Number(p[2]||0)||0;return o;});
+      config=normalizeConfig(Object.assign({},config,{
+        year,expenseCategories:cats,
+        incomeCategories:$("#setIncCats").value.split("\n").map(s=>s.trim()).filter(Boolean),
+        creditCards:parseAcc($("#setCards").value,"openingOwed"),
+        bankAccounts:parseAcc($("#setBanks").value,"openingBalance"),
+        investmentAccounts:parseAcc($("#setInvests").value,"openingBalance"),
+        advancePersons:$("#setAdvancePersons").value.split("\n").map(s=>s.trim()).filter(Boolean),
+        paymentMethods:$("#setPays").value.split("\n").map(s=>s.trim()).filter(Boolean)
+      }));
+      saveConfig();selected=clampToYear(selected);advanceSel.month=selected.slice(0,7);
+      if(!config.advancePersons.includes(advanceSel.person))advanceSel.person=config.advancePersons[0]||"";
+      dlg.close();render();toast("設定已儲存");
     }catch(e){alert("設定有誤，沒有儲存："+e.message);}
   };
 }
-function baseRecord(){return{id:uid(),date:selected,recordType:"",category:"",subcategory:"",name:"",amount:0,creditCardId:"",bankAccountId:"",paymentMethod:"",isNonCashFlow:false,nonCashFlowType:"",settled:false,note:"",source:"manual",createdAt:new Date().toISOString()};}
+function baseRecord(){return{id:uid(),date:selected,recordType:"",category:"",subcategory:"",name:"",amount:0,
+  fundSource:"現金",countInStats:true,advanceFor:"",repayCardId:"",paymentMethod:"",note:"",source:"manual",createdAt:new Date().toISOString()};}
 function upsert(rec){const i=records.findIndex(r=>r.id===rec.id);if(i>=0)records[i]=rec;else records.push(rec);saveRecords();}
 function saveEditor(){
   const ev=evalAmount($("#fAmount").value);
@@ -343,36 +434,35 @@ function saveEditor(){
   rec.category=editor.category;rec.subcategory=editor.subcategory||"";
   rec.name=$("#fName").value.trim()||editor.subcategory||editor.category;
   rec.amount=ev.total;
+  rec.fundSource=$("#fFund").value;
+  rec.paymentMethod=$("#fPay").value;
+  rec.advanceFor=$("#fAdvance").value;
+  rec.countInStats=$("#fCount").checked;
   let note=$("#fNote").value.trim();
   if(ev.expr)note=("算式 "+ev.expr+(note?"；"+note:""));
   rec.note=note;
-  if(editor.kind==="expense"){rec.creditCardId=$("#fCard").value;rec.bankAccountId="";rec.paymentMethod=$("#fPay").value;}
-  else{rec.bankAccountId=$("#fBank").value;rec.creditCardId="";rec.paymentMethod="";}
   upsert(rec);editor=null;render();toast("已儲存");
 }
-function saveOther(type){
-  const box=document.querySelector('[data-otherform="'+type+'"]');
-  const ev=evalAmount(box.querySelector(".oAmount").value);
-  if(!ev||ev.total<0){alert("金額格式不對，請打正數，可用加減算式");return;}
-  const old=otherEdit[type]?records.find(r=>r.id===otherEdit[type]):null;
-  const rec=old?Object.assign({},old):baseRecord();rec.date=old?old.date:selected;rec.amount=ev.total;
-  let note=box.querySelector(".oNote").value.trim();if(ev.expr)note=("算式 "+ev.expr+(note?"；"+note:""));rec.note=note;
-  rec.creditCardId="";rec.bankAccountId="";rec.paymentMethod="";rec.isNonCashFlow=false;rec.nonCashFlowType="";rec.settled=false;
-  if(type==="fixed"){rec.recordType="固定支出";rec.category=box.querySelector(".oCat").value;rec.subcategory="";
-    rec.name=box.querySelector(".oName").value.trim()||rec.category;
-    const fund=box.querySelector(".oFund").value;
-    if(fund.startsWith("card:"))rec.creditCardId=fund.slice(5);else if(fund.startsWith("bank:"))rec.bankAccountId=fund.slice(5);
-  }else if(type==="repay"){rec.recordType="信用卡還款";rec.category="信用卡還款";rec.subcategory="";
-    rec.creditCardId=box.querySelector(".oCard").value;rec.bankAccountId=box.querySelector(".oBank").value;
-    rec.name="還款 "+cardName(rec.creditCardId);
-  }else if(type==="bank"){rec.recordType="銀行收支";rec.category="銀行收支";
-    rec.subcategory=box.querySelector(".oDir").value;rec.bankAccountId=box.querySelector(".oBank").value;
-    rec.name=box.querySelector(".oName").value.trim()||rec.subcategory;
-  }else if(type==="advance"){rec.recordType="代墊";rec.category="代墊";rec.subcategory="";
-    rec.name=box.querySelector(".oName").value.trim()||"代墊";rec.isNonCashFlow=true;rec.nonCashFlowType="代墊應收";
-    rec.settled=box.querySelector(".oSettled").checked;
-  }
-  upsert(rec);delete otherEdit[type];render();toast("已儲存");
+function saveRepay(){
+  const ev=evalAmount($("#rpAmount").value);
+  if(!ev||ev.total<=0){alert("還款金額請打正數，可用加減算式");return;}
+  const date=$("#rpDate").value;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!date.startsWith(String(config.year))){alert("還款日期要在 "+config.year+" 年內");return;}
+  const old=repayEdit?records.find(r=>r.id===repayEdit):null;
+  const rec=old?Object.assign({},old):baseRecord();
+  rec.date=date;rec.recordType="支出";rec.category="信用卡繳款";rec.subcategory="繳款";
+  rec.repayCardId=$("#rpCard").value;rec.fundSource=$("#rpFund").value;
+  rec.name="還款 "+cardName(rec.repayCardId);rec.amount=ev.total;
+  rec.countInStats=false;rec.advanceFor="";rec.paymentMethod="";
+  if(ev.expr)rec.note="算式 "+ev.expr;
+  upsert(rec);repayEdit=null;render();toast("還款已儲存，尚欠已沖銷");
+}
+function advanceExportText(person,month,advs){
+  const total=advs.reduce((a,r)=>a+Number(r.amount||0),0);
+  let s="墊款結帳清單\n對象："+person+"\n月份："+month+"\n\n";
+  advs.forEach(r=>{s+=r.date+"　"+r.name+"　"+fmt(r.amount)+(r.note?"（"+r.note+"）":"")+"\n";});
+  s+="\n總額："+fmt(total)+"（"+advs.length+" 筆）\n";
+  return s;
 }
 function bindMain(){
   document.querySelectorAll("input,textarea").forEach(el=>{el.setAttribute("autocomplete","off");el.setAttribute("autocorrect","off");el.setAttribute("autocapitalize","off");el.setAttribute("spellcheck","false");});
@@ -385,10 +475,22 @@ function bindMain(){
   const sc=$("#btnSaveRec");if(sc)sc.onclick=saveEditor;
   const cc=$("#btnCancelEdit");if(cc)cc.onclick=()=>{editor=null;render();};
   const dc=$("#btnDeleteRec");if(dc)dc.onclick=()=>{if(confirm("刪除這筆紀錄？")){records=records.filter(r=>r.id!==editor.recordId);saveRecords();editor=null;render();toast("已刪除");}};
-  document.querySelectorAll("[data-othersave]").forEach(b=>b.onclick=()=>saveOther(b.dataset.othersave));
-  document.querySelectorAll("[data-otherrec]").forEach(b=>b.onclick=()=>{const[type,id]=b.dataset.otherrec.split("|");otherEdit[type]=id;render();});
-  document.querySelectorAll("[data-othercancel]").forEach(b=>b.onclick=()=>{delete otherEdit[b.dataset.othercancel];render();});
-  document.querySelectorAll("[data-otherdel]").forEach(b=>b.onclick=()=>{const type=b.dataset.otherdel;if(confirm("刪除這筆紀錄？")){records=records.filter(r=>r.id!==otherEdit[type]);saveRecords();delete otherEdit[type];render();toast("已刪除");}});
+  document.querySelectorAll("[data-repayrec]").forEach(b=>b.onclick=()=>{repayEdit=b.dataset.repayrec;render();});
+  const rs=$("#btnRepaySave");if(rs)rs.onclick=saveRepay;
+  const rc=$("#btnRepayCancel");if(rc)rc.onclick=()=>{repayEdit=null;render();};
+  const rd=$("#btnRepayDelete");if(rd)rd.onclick=()=>{if(confirm("刪除這筆還款？")){records=records.filter(r=>r.id!==repayEdit);saveRecords();repayEdit=null;render();toast("已刪除");}};
+  const ap=$("#advPerson");if(ap)ap.onchange=()=>{advanceSel.person=ap.value;render();};
+  const am=$("#advMonth");if(am)am.onchange=()=>{if(am.value)advanceSel.month=am.value;render();};
+  const ae=$("#btnAdvExport");
+  if(ae)ae.onclick=()=>{const advs=unsettledAdvances(advanceSel.person,advanceSel.month);
+    shareOrDownload("墊款結帳_"+advanceSel.person+"_"+advanceSel.month+".txt",advanceExportText(advanceSel.person,advanceSel.month,advs),"text/plain;charset=utf-8");};
+  const as=$("#btnAdvSettle");
+  if(as)as.onclick=()=>{const advs=unsettledAdvances(advanceSel.person,advanceSel.month);
+    const total=advs.reduce((a,r)=>a+Number(r.amount||0),0);
+    if(!confirm("結清 "+advanceSel.person+" "+advanceSel.month+" 墊款 "+advs.length+" 筆、總額 "+fmt(total)+"？\n這批將切為不計入統計，沒有 undo。"))return;
+    const ids=new Set(advs.map(r=>r.id));
+    records.forEach(r=>{if(ids.has(r.id))r.countInStats=false;});
+    saveRecords();render();toast("已結清 "+advs.length+" 筆");};
   const ac=$("#actualCash");
   if(ac)ac.oninput=()=>{const v=ac.value.trim();cash.draftActual=v===""?null:Number(v);saveCash();
     const diffEl=$("#cashDiff");if(diffEl){if(v===""||isNaN(Number(v))){diffEl.textContent="—";diffEl.className="diff";}
@@ -399,11 +501,20 @@ function bindMain(){
   const st=$("#btnSettings");if(st)st.onclick=()=>{renderSettings();$("#settingsDialog").showModal();};
 }
 function csvCell(v){const s=String(v??"");return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
-function recordsToCSV(){
+function recordsToCSV(list){
   const rows=[CSV_FIELDS.join(",")];
-  [...yearRecords()].sort((a,b)=>a.date.localeCompare(b.date)||String(a.createdAt).localeCompare(String(b.createdAt)))
-    .forEach(r=>rows.push(CSV_FIELDS.map(f=>csvCell(r[f])).join(",")));
-  return "\ufeff"+rows.join("\r\n")+"\r\n";
+  [...list].sort((a,b)=>a.date.localeCompare(b.date)||String(a.createdAt).localeCompare(String(b.createdAt)))
+    .forEach(r=>{
+      const creditCardId=r.fundSource&&r.fundSource.startsWith("信用卡:")?r.fundSource.slice(4):"";
+      const bankAccountId=r.fundSource&&r.fundSource.startsWith("銀行:")?r.fundSource.slice(3):"";
+      const vals=Object.assign({},r,{creditCardId,bankAccountId});
+      rows.push(CSV_FIELDS.map(f=>csvCell(vals[f])).join(","));
+    });
+  return rows.join("\r\n")+"\r\n";
+}
+function buildMarkdown(){
+  const setting=JSON.stringify({config,cash},null,2);
+  return "\ufeff# 記帳 "+config.year+"\n\n# setting\n\n```json\n"+setting+"\n```\n\n# data\n\n```csv\n"+recordsToCSV(yearRecords())+"```\n";
 }
 async function shareOrDownload(filename,content,type){
   const file=new File([content],filename,{type});
@@ -426,63 +537,96 @@ function importCSVText(text){
   const rows=parseCSV(text);
   if(rows.length<1)throw new Error("檔案是空的");
   const header=rows[0].map(h=>h.trim());
-  const missing=CSV_FIELDS.filter(f=>!header.includes(f));
+  const missing=["date","recordType","amount"].filter(f=>!header.includes(f));
   if(missing.length)throw new Error("CSV 欄位不對，缺少："+missing.join(", "));
   const idx={};header.forEach((h,i)=>idx[h]=i);
   const out=[];let skipped=0;
   rows.slice(1).forEach(cols=>{
-    const get=f=>(cols[idx[f]]??"").trim();
+    const get=f=>idx[f]===undefined?"":(cols[idx[f]]??"").trim();
     const amount=Number(get("amount"));const date=get("date");
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||isNaN(amount)||!get("recordType")){skipped++;return;}
-    out.push({id:get("id")||uid(),date,recordType:get("recordType"),category:get("category"),subcategory:get("subcategory"),
-      name:get("name"),amount,creditCardId:get("creditCardId"),bankAccountId:get("bankAccountId"),paymentMethod:get("paymentMethod"),
-      isNonCashFlow:get("isNonCashFlow")==="true",nonCashFlowType:get("nonCashFlowType"),settled:get("settled")==="true",
-      note:get("note"),source:get("source")||"manual",createdAt:get("createdAt")||new Date().toISOString()});
+    out.push(normalizeRecord({id:get("id")||uid(),date,recordType:get("recordType"),category:get("category"),subcategory:get("subcategory"),
+      name:get("name"),amount,fundSource:get("fundSource"),countInStats:get("countInStats")===""?undefined:get("countInStats"),
+      advanceFor:get("advanceFor"),repayCardId:get("repayCardId"),paymentMethod:get("paymentMethod"),
+      creditCardId:get("creditCardId"),bankAccountId:get("bankAccountId"),
+      isNonCashFlow:get("isNonCashFlow"),settled:get("settled"),
+      note:get("note"),source:get("source")||"manual",createdAt:get("createdAt")||new Date().toISOString()}));
   });
   return{records:out,skipped};
 }
-function exportConfig(){
-  shareOrDownload("記帳設定_"+todayKey()+".json",JSON.stringify({config,cash},null,2),"application/json");
+function parseMarkdownImport(text){
+  const s=text.replace(/^\ufeff/,"");
+  const jsonMatch=s.match(/```json\s*\n([\s\S]*?)\n```/);
+  const csvMatch=s.match(/```csv\s*\n([\s\S]*?)(?:\n```|```\s*$)/);
+  if(!jsonMatch||!csvMatch)throw new Error("Markdown 主檔要含 # setting 的 json 區塊與 # data 的 csv 區塊");
+  let setting;try{setting=JSON.parse(jsonMatch[1]);}catch(e){throw new Error("setting JSON 解析失敗："+e.message);}
+  if(!setting.config||!setting.config.expenseCategories)throw new Error("setting 裡沒有 config");
+  const parsed=importCSVText(csvMatch[1]);
+  return{config:normalizeConfig(setting.config),cash:setting.cash||null,records:parsed.records,skipped:parsed.skipped};
 }
-$("#btnSave").onclick=()=>{const y=selected.slice(0,4);shareOrDownload("記帳_"+y+"_"+todayKey()+".csv",recordsToCSV(),"text/csv;charset=utf-8");toast(y+" 年 CSV 已匯出，存到檔案或雲端硬碟");};
-$("#btnImport").onclick=()=>$("#fileCsv").click();
-$("#fileCsv").onchange=async e=>{
-  const file=e.target.files[0];e.target.value="";if(!file)return;
-  try{
-    const parsed=importCSVText(await file.text());
-    const y=selected.slice(0,4);
-    const inYear=parsed.records.filter(r=>r.date.startsWith(y));
-    const outYear=parsed.records.length-inYear.length;
-    if(!inYear.length)throw new Error("檔案裡沒有 "+y+" 年的紀錄，目前表單只處理 "+y+" 年");
-    const current=records.filter(r=>r.date.startsWith(y)).length;
-    if(!confirm("匯入將取代 "+y+" 年目前 "+current+" 筆紀錄，換成檔案裡 "+y+" 年的 "+inYear.length+" 筆"+(outYear?"（其他年度 "+outYear+" 筆不匯入）":"")+(parsed.skipped?"（跳過 "+parsed.skipped+" 列錯誤）":"")+"。其他年度不受影響。確定嗎？"))return;
-    records=records.filter(r=>!r.date.startsWith(y)).concat(inYear);saveRecords();editor=null;otherEdit={};render();toast(y+" 年匯入完成，共 "+inYear.length+" 筆");
-  }catch(err){alert("匯入失敗，現有資料沒有被動到："+err.message);}
-};
-$("#fileConfig").onchange=async e=>{
-  const file=e.target.files[0];e.target.value="";if(!file)return;
-  try{
-    const data=JSON.parse(await file.text());
-    if(!data.config||!data.config.expenseCategories)throw new Error("不是記帳設定 JSON");
-    if(!confirm("匯入設定將取代目前的信用卡、銀行、分類與現金對帳基準。確定嗎？"))return;
-    config=Object.assign(structuredClone(DEFAULT_CONFIG),data.config);saveConfig();
-    if(data.cash&&typeof data.cash.actual==="number"){cash=data.cash;saveCash();}
-    $("#settingsDialog").close();render();toast("設定已匯入");
-  }catch(err){alert("設定匯入失敗，現有設定沒有被動到："+err.message);}
-};
-$("#btnMonth").onclick=()=>{renderMonth();$("#monthDialog").showModal();};
-$("#prevWeek").onclick=()=>{const d=parseDate(selected);d.setDate(d.getDate()-7);selected=dateKey(d);editor=null;render();};
-$("#nextWeek").onclick=()=>{const d=parseDate(selected);d.setDate(d.getDate()+7);selected=dateKey(d);editor=null;render();};
-$("#weekStrip").addEventListener("click",e=>{const b=e.target.closest("[data-date]");if(b){selected=b.dataset.date;editor=null;render();}});
-let touchX=null;
-$("#weekStrip").addEventListener("touchstart",e=>{touchX=e.touches[0].clientX;},{passive:true});
-$("#weekStrip").addEventListener("touchend",e=>{if(touchX===null)return;const dx=e.changedTouches[0].clientX-touchX;touchX=null;
-  if(Math.abs(dx)<45)return;const d=parseDate(selected);d.setDate(d.getDate()+(dx<0?7:-7));selected=dateKey(d);editor=null;render();},{passive:true});
-document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{panel=b.dataset.panel;editor=null;render();window.scrollTo(0,0);});
-if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){
-  navigator.serviceWorker.register("sw.js").catch(()=>{});
+function applyImport(newConfig,newCash,newRecords,skipped,label){
+  const y=String(newConfig?newConfig.year:config.year);
+  const inYear=newRecords.filter(r=>r.date.startsWith(y));
+  const outYear=newRecords.length-inYear.length;
+  if(newRecords.length&&!inYear.length)throw new Error("檔案裡沒有 "+y+" 年的紀錄");
+  const current=records.filter(r=>r.date.startsWith(y)).length;
+  const msg="匯入"+label+"將"+(newConfig?"取代設定與現金基準，並":"")+"取代 "+y+" 年目前 "+current+" 筆紀錄，換成檔案裡 "+inYear.length+" 筆"
+    +(outYear?"（其他年度 "+outYear+" 筆不匯入）":"")+(skipped?"（跳過 "+skipped+" 列錯誤）":"")+"。確定嗎？";
+  if(!confirm(msg))return false;
+  if(newConfig){config=newConfig;saveConfig();}
+  if(newCash&&typeof newCash.actual==="number"){cash=newCash;saveCash();}
+  records=records.filter(r=>!r.date.startsWith(y)).concat(inYear);saveRecords();
+  selected=clampToYear(selected);advanceSel={person:config.advancePersons[0]||"",month:selected.slice(0,7)};
+  editor=null;repayEdit=null;render();toast(y+" 年匯入完成，共 "+inYear.length+" 筆");
+  return true;
 }
-render();
+function init(){
+  $("#btnSave").onclick=()=>{shareOrDownload("記帳_"+config.year+"_"+todayKey()+".md",buildMarkdown(),"text/markdown;charset=utf-8");toast(config.year+" 年主檔已匯出（Markdown）");};
+  $("#btnImport").onclick=()=>$("#fileImport").click();
+  $("#fileImport").onchange=async e=>{
+    const file=e.target.files[0];e.target.value="";if(!file)return;
+    try{
+      const text=await file.text();const trimmed=text.replace(/^\ufeff/,"").trimStart();
+      if(/```json/.test(text)&&/```csv/.test(text)){
+        const p=parseMarkdownImport(text);
+        applyImport(p.config,p.cash,p.records,p.skipped," Markdown 主檔");
+      }else if(trimmed.startsWith("{")){
+        const data=JSON.parse(trimmed);
+        if(!data.config||!data.config.expenseCategories)throw new Error("不是記帳設定 JSON");
+        if(!confirm("匯入舊設定 JSON 將取代目前設定與現金對帳基準（紀錄不動）。確定嗎？"))return;
+        config=normalizeConfig(data.config);saveConfig();
+        if(data.cash&&typeof data.cash.actual==="number"){cash=data.cash;saveCash();}
+        selected=clampToYear(selected);render();toast("設定已匯入");
+      }else{
+        const p=importCSVText(text);
+        applyImport(null,null,p.records,p.skipped," CSV");
+      }
+    }catch(err){alert("匯入失敗，現有資料沒有被動到："+err.message);}
+  };
+  $("#btnMonth").onclick=()=>{renderMonth();$("#monthDialog").showModal();};
+  const moveWeek=delta=>{const d=parseDate(selected);d.setDate(d.getDate()+delta);const k=dateKey(d);
+    if(!k.startsWith(String(config.year))){toast("年份綁定 "+config.year+" 年，不超出");return;}
+    selected=k;editor=null;render();};
+  $("#prevWeek").onclick=()=>moveWeek(-7);
+  $("#nextWeek").onclick=()=>moveWeek(7);
+  $("#weekStrip").addEventListener("click",e=>{const b=e.target.closest("[data-date]");if(b&&!b.disabled){selected=b.dataset.date;editor=null;render();}});
+  let touchX=null;
+  $("#weekStrip").addEventListener("touchstart",e=>{touchX=e.touches[0].clientX;},{passive:true});
+  $("#weekStrip").addEventListener("touchend",e=>{if(touchX===null)return;const dx=e.changedTouches[0].clientX-touchX;touchX=null;
+    if(Math.abs(dx)<45)return;moveWeek(dx<0?7:-7);},{passive:true});
+  document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{panel=b.dataset.panel;editor=null;render();window.scrollTo(0,0);});
+  if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  }
+  render();
+}
+if(typeof document!=="undefined"&&document.querySelector&&document.querySelector("#main"))init();
+// 測試掛鉤（瀏覽器裡無害）
+globalThis.__ledger={normalizeConfig,normalizeRecord,buildMarkdown,parseMarkdownImport,importCSVText,recordsToCSV,
+  bankBalance,investBalance,cardOwed,expectedCash,totalAssets,unsettledAdvances,
+  setState(s){if(s.config)config=normalizeConfig(s.config);if(s.records)records=s.records.map(normalizeRecord);
+    if(s.cash)cash=s.cash;if(s.selected)selected=s.selected;},
+  getState(){return{config,records,cash,selected};}};
 </script>
 </body>
 </html>
