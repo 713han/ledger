@@ -104,6 +104,7 @@ const DEFAULT_CONFIG={
   bankAccounts:[{id:"bank1",name:"銀行帳戶",openingBalance:0}],
   investmentAccounts:[{id:"stock",name:"股票",openingBalance:0},{id:"gold",name:"黃金",openingBalance:0}],
   advancePersons:["媽媽"],
+  cashOpening:0,
   paymentMethods:["Linepay(信用卡)","Linepay(銀行帳戶)","街口(信用卡)","悠遊付(銀行帳戶)"]
 };
 function normalizeConfig(c){
@@ -120,6 +121,7 @@ function normalizeConfig(c){
   if(!Array.isArray(cfg.investmentAccounts))cfg.investmentAccounts=structuredClone(DEFAULT_CONFIG.investmentAccounts);
   cfg.investmentAccounts=cfg.investmentAccounts.map(x=>({id:String(x.id),name:String(x.name||x.id),openingBalance:Number(x.openingBalance)||0}));
   if(!Array.isArray(cfg.advancePersons))cfg.advancePersons=["媽媽"];
+  cfg.cashOpening=Number(cfg.cashOpening)||0;
   if(!Array.isArray(cfg.paymentMethods))cfg.paymentMethods=[...DEFAULT_CONFIG.paymentMethods];
   return cfg;
 }
@@ -214,8 +216,8 @@ function mondayOf(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());
 function yearRecords(){return records.filter(r=>r.date.startsWith(String(config.year)));}
 function movementTime(r){const t=Date.parse(r.createdAt||"");return isNaN(t)?parseDate(r.date).getTime():t;}
 function expectedCash(){
-  const base=Date.parse(cash.baselineAt)||0;let v=Number(cash.actual)||0;
-  yearRecords().forEach(r=>{if(movementTime(r)<=base)return;const a=Number(r.amount||0);
+  let v=Number(config.cashOpening)||0;
+  yearRecords().forEach(r=>{const a=Number(r.amount||0);
     if(r.recordType==="收入"&&r.fundSource==="現金")v+=a;
     else if(r.recordType==="支出"&&r.fundSource==="現金")v-=a;
     else if(r.recordType==="支出"&&r.category==="轉帳"&&r.subcategory==="提款"&&String(r.fundSource).startsWith("銀行:"))v+=a; // 舊版單筆提款
@@ -324,9 +326,8 @@ function renderOther(){
   h+='<div class="kv"><span>預期手上現金</span><b>'+fmt(exp)+'</b></div>';
   h+='<label>實際手上現金（數錢包後輸入）</label><input id="actualCash" inputmode="numeric" value="'+esc(draft)+'" placeholder="數一數錢包多少錢">';
   h+='<div class="kv"><span>差額（實際－預期）</span><b class="diff '+(diff===null?"":diff<0?"neg":"pos")+'" id="cashDiff">'+(diff===null?"—":fmt(diff))+'</b></div>';
-  h+='<p class="hint">差額是回憶線索：負的代表有支出沒記到。先輸入實際看差額，邊回憶邊補帳；想不起來就在支出記一筆「吃吃喝喝」沖銷（分類飲食費用）。差額處理完，按下面確認，基準重置為實際現金。</p>';
-  h+='<button type="button" class="primary" id="btnConfirmCash" style="width:100%;padding:11px 0">確認實際現金（重置對帳基準）</button></div>';
-  h+='<div class="section"><h2>對帳總覽</h2>';
+  h+='<p class="hint">差額永遠在，是回憶線索：負的代表有支出沒記到。沖銷帳差就去支出或收入填金額消掉，想不起來記一筆「吃吃喝喝」（分類飲食費用），統計看得到有多少不明白的帳。</p>';
+  h+='<h2 style="margin-top:16px">對帳總覽</h2>';
   h+='<div class="kv"><span>手上現金（'+(draft===""?"預期":"實際")+'）</span><b>'+fmt(cashForTotal)+'</b></div>';
   config.bankAccounts.forEach(b=>{h+='<div class="kv"><span>銀行：'+esc(b.name)+'</span><b>'+fmt(bankBalance(b.id))+'</b></div>';});
   config.investmentAccounts.forEach(b=>{h+='<div class="kv"><span>投資：'+esc(b.name)+'（成本）</span><b>'+fmt(investBalance(b.id))+'</b></div>';});
@@ -356,16 +357,16 @@ function renderOther(){
   h+='<div class="row"><button type="button" id="btnAdvExport"'+(advs.length?"":" disabled")+'>匯出結帳檔</button>'
     +'<button type="button" class="primary" id="btnAdvSettle"'+(advs.length?"":" disabled")+'>結清（切不計入）</button></div>';
   h+='<p class="hint">結清後這批改為不計入統計，沒有 undo；切錯就重新匯入主檔。還錢進現金請另外記一筆收入（資金來源現金、不計入統計）。</p></div>';
-  h+=renderStats();
+  h+=renderStats(true);
   h+='<div class="section"><h2>設定</h2><p class="hint">年份、信用卡年初未出帳、銀行與投資期初、墊款對象、分類。存檔匯出的是單一 Markdown 主檔（setting＋data）。</p><button type="button" id="btnSettings" style="width:100%;padding:11px 0">開啟設定</button></div>';
   return h;
 }
-function renderStats(){
+function renderStats(inline){
   const ym=selected.slice(0,7);const ms=records.filter(r=>r.date.startsWith(ym)&&r.countInStats);
   const exp=ms.filter(r=>r.recordType==="支出").reduce((a,r)=>a+Number(r.amount||0),0);
   const inc=ms.filter(r=>r.recordType==="收入").reduce((a,r)=>a+Number(r.amount||0),0);
   const byCat={};ms.filter(r=>r.recordType==="支出").forEach(r=>{byCat[r.category]=(byCat[r.category]||0)+Number(r.amount||0);});
-  let h='<div class="section"><h2>'+esc(ym)+' 基本統計（只算計入統計）</h2>';
+  let h=inline?'<h2 style="margin-top:16px">'+esc(ym)+' 基本統計（只算計入統計）</h2>':'<div class="section"><h2>'+esc(ym)+' 基本統計（只算計入統計）</h2>';
   h+='<div class="kv"><span>本月支出</span><b>'+fmt(exp)+'</b></div><div class="kv"><span>本月收入</span><b>'+fmt(inc)+'</b></div>';
   Object.entries(byCat).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>{h+='<div class="kv"><span>'+esc(c)+'</span><b>'+fmt(v)+'</b></div>';});
   config.creditCards.forEach(c=>{
@@ -373,7 +374,7 @@ function renderStats(){
       .reduce((a,r)=>a+Number(r.amount||0),0);
     h+='<div class="kv"><span>'+esc(c.name)+' 本月刷卡／目前尚欠</span><b>'+fmt(spent)+'／'+fmt(cardOwed(c.id))+'</b></div>';
   });
-  return h+'</div>';
+  return inline?h+'</div>':h+'</div>';
 }
 function render(){
   renderWeek();
@@ -403,6 +404,7 @@ function renderSettings(){
   dlg.innerHTML='<h2 style="margin-top:0">設定</h2>'
   +'<div class="editor" style="background:#fff;border:0;padding:0">'
   +'<label>年份（表單只處理這一年，一年一份主檔）</label><input id="setYear" inputmode="numeric" value="'+esc(config.year)+'">'
+  +'<label>現金期初（年初手上現金，差額永遠在、沖銷去支出收入填）</label><input id="setCashOpening" inputmode="numeric" value="'+esc(config.cashOpening||0)+'">'
   +'<label>信用卡（一行一張，格式 id|名稱|年初未出帳）</label><textarea class="json" id="setCards">'+esc(config.creditCards.map(c=>c.id+"|"+c.name+"|"+(c.openingOwed||0)).join("\n"))+'</textarea>'
   +'<label>銀行帳戶（一行一個，格式 id|名稱|期初餘額）</label><textarea class="json" id="setBanks">'+esc(config.bankAccounts.map(b=>b.id+"|"+b.name+"|"+(b.openingBalance||0)).join("\n"))+'</textarea>'
   +'<label>投資帳戶（一行一個，格式 id|名稱|期初金額）</label><textarea class="json" id="setInvests">'+esc(config.investmentAccounts.map(b=>b.id+"|"+b.name+"|"+(b.openingBalance||0)).join("\n"))+'</textarea>'
@@ -422,7 +424,7 @@ function renderSettings(){
       const parseAcc=(text,field)=>text.split("\n").map(s=>s.trim()).filter(Boolean).map(line=>{
         const p=line.split("|");const o={id:p[0].trim(),name:(p[1]||p[0]).trim()};o[field]=Number(p[2]||0)||0;return o;});
       config=normalizeConfig(Object.assign({},config,{
-        year,expenseCategories:cats,
+        year,cashOpening:Number($("#setCashOpening").value)||0,expenseCategories:cats,
         incomeCategories:$("#setIncCats").value.split("\n").map(s=>s.trim()).filter(Boolean),
         creditCards:parseAcc($("#setCards").value,"openingOwed"),
         bankAccounts:parseAcc($("#setBanks").value,"openingBalance"),
@@ -510,9 +512,6 @@ function bindMain(){
   if(ac)ac.oninput=()=>{const v=ac.value.trim();cash.draftActual=v===""?null:Number(v);saveCash();
     const diffEl=$("#cashDiff");if(diffEl){if(v===""||isNaN(Number(v))){diffEl.textContent="—";diffEl.className="diff";}
       else{const d=Number(v)-expectedCash();diffEl.textContent=fmt(d);diffEl.className="diff "+(d<0?"neg":"pos");}}};
-  const cf=$("#btnConfirmCash");
-  if(cf)cf.onclick=()=>{const v=Number($("#actualCash").value);if(isNaN(v)){alert("先輸入實際手上現金");return;}
-    cash={actual:v,baselineAt:new Date().toISOString(),draftActual:null};saveCash();render();toast("對帳基準已重置");};
   const st=$("#btnSettings");if(st)st.onclick=()=>{renderSettings();$("#settingsDialog").showModal();};
 }
 function csvCell(v){const s=String(v??"");return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
