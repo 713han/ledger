@@ -94,12 +94,13 @@ const todayKey=()=>dateKey(new Date());
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const store=(typeof localStorage!=="undefined")?localStorage:(()=>{const m={};return{get length(){return Object.keys(m).length;},key:i=>Object.keys(m)[i]??null,getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=String(v);},removeItem:k=>{delete m[k];}};})();
 const CSV_FIELDS=["id","date","recordType","category","subcategory","name","amount","fundSource","countInStats","advanceFor","repayCardId","paymentMethod","note","source","createdAt","creditCardId","bankAccountId"];
-const AUTO_NO_COUNT=["轉帳","信用卡繳款","投資"];
+const DEFAULT_AUTO_NO_COUNT=["支出:轉帳","支出:信用卡繳款","支出:投資","支出:特殊/借貸支出","收入:轉入","收入:投資","收入:借貸收入"];
 const DEFAULT_CONFIG={
   version:2,
   year:new Date().getFullYear(),
   expenseCategories:{"飲食費用":["早餐","午餐","晚餐","下午茶","宵夜","點心","飲料","零食"],"生活":["民生必須品","家具","家電","醫療","日用雜費"],"交通費用":["自用車","大眾運輸","過路、停車費","其他"],"治裝費":["美容、美髮","衣物","其他"],"娛樂費":["展覽","出版品","住宿","入場卷"],"其他費用":["電子產品","郵寄、運費","閱讀","課程、進修"],"固定支出":["保險","水電","電信費","車貸","稅金"],"轉帳":["轉出","提款"],"投資":["買進","賣出","投資損益"],"特殊":["婚喪喜慶","借貸支出","墊款","零用錢","非預定支出","退換貨"]},
-  incomeCategories:["薪資","借貸收入","中獎","拍賣","轉帳","投資","其他"],
+  incomeCategories:["薪資","借貸收入","中獎","拍賣","轉入","投資","其他"],
+  autoNoCount:[...DEFAULT_AUTO_NO_COUNT],
   creditCards:[{id:"sinopac",name:"永豐",openingOwed:0},{id:"cathay",name:"國泰",openingOwed:0},{id:"ubear",name:"玉山 UBear",openingOwed:0}],
   bankAccounts:[{id:"bank1",name:"銀行帳戶",openingBalance:0}],
   investmentAccounts:[{id:"stock",name:"股票",openingBalance:0},{id:"gold",name:"黃金",openingBalance:0}],
@@ -113,9 +114,10 @@ function normalizeConfig(c){
   if(!cfg.expenseCategories||typeof cfg.expenseCategories!=="object")cfg.expenseCategories=structuredClone(DEFAULT_CONFIG.expenseCategories);
   const food=cfg.expenseCategories["飲食費用"];
   if(Array.isArray(food)&&food.includes("正餐"))cfg.expenseCategories["飲食費用"]=food.flatMap(x=>x==="正餐"?["早餐","午餐","晚餐"]:[x]);
-  for(const cat of["固定支出","轉帳","投資"])if(!cfg.expenseCategories[cat])cfg.expenseCategories[cat]=[...DEFAULT_CONFIG.expenseCategories[cat]];
-  if(!Array.isArray(cfg.incomeCategories)||!cfg.incomeCategories.length)cfg.incomeCategories=[...DEFAULT_CONFIG.incomeCategories];
-  for(const cat of["轉帳","投資"])if(!cfg.incomeCategories.includes(cat))cfg.incomeCategories.push(cat);
+  if(!Array.isArray(cfg.incomeCategories))cfg.incomeCategories=[...DEFAULT_CONFIG.incomeCategories];
+  // autoNoCount 缺欄位才補預設；故意清空（空陣列）要尊重，不復活
+  if(!Array.isArray(cfg.autoNoCount))cfg.autoNoCount=[...DEFAULT_AUTO_NO_COUNT];
+  cfg.autoNoCount=cfg.autoNoCount.map(x=>String(x).trim()).filter(Boolean);
   cfg.creditCards=(cfg.creditCards||[]).map(x=>({id:String(x.id),name:String(x.name||x.id),openingOwed:Number(x.openingOwed)||0}));
   cfg.bankAccounts=(cfg.bankAccounts||[]).map(x=>({id:String(x.id),name:String(x.name||x.id),openingBalance:Number(x.openingBalance)||0}));
   if(!Array.isArray(cfg.investmentAccounts))cfg.investmentAccounts=structuredClone(DEFAULT_CONFIG.investmentAccounts);
@@ -126,8 +128,19 @@ function normalizeConfig(c){
   return cfg;
 }
 function boolVal(v,def){if(v===true||v==="true"||v==="1"||v===1)return true;if(v===false||v==="false"||v==="0"||v===0)return false;return def;}
+// 自動不計入規則來自設定 autoNoCount，格式「收入|支出:大分類[/子分類]」；只是新紀錄預設，紀錄上的 countInStats 才是真相
+function isAutoNoCount(recordType,category,subcategory,cfg){
+  const rules=(cfg&&Array.isArray(cfg.autoNoCount))?cfg.autoNoCount:DEFAULT_AUTO_NO_COUNT;
+  return rules.some(rule=>{
+    const i=String(rule).indexOf(":");if(i<0)return false;
+    if(String(rule).slice(0,i)!==recordType)return false;
+    const path=String(rule).slice(i+1);const j=path.indexOf("/");
+    const cat=j<0?path:path.slice(0,j),sub=j<0?"":path.slice(j+1);
+    return cat===category&&(!sub||sub===subcategory);
+  });
+}
 // 舊模型紀錄（固定支出/銀行收支/信用卡還款/代墊、creditCardId/bankAccountId）轉新模型
-function normalizeRecord(r){
+function normalizeRecord(r,cfg){
   const out={id:r.id||uid(),date:r.date,recordType:r.recordType,category:r.category||"",subcategory:r.subcategory||"",
     name:r.name||"",amount:Number(r.amount)||0,fundSource:r.fundSource||"",countInStats:boolVal(r.countInStats,undefined),
     advanceFor:r.advanceFor||"",repayCardId:r.repayCardId||"",paymentMethod:r.paymentMethod||"",note:r.note||"",
@@ -143,7 +156,7 @@ function normalizeRecord(r){
     if(out.countInStats===undefined)out.countInStats=false;
   }else if(out.recordType==="銀行收支"){
     const dir=out.subcategory;
-    if(dir==="存入"){out.recordType="收入";out.category="轉帳";out.subcategory="轉入";}
+    if(dir==="存入"){out.recordType="收入";out.category="轉入";out.subcategory="";}
     else{out.recordType="支出";out.category="轉帳";out.subcategory=dir==="提款"?"提款":"轉出";}
     if(!out.fundSource)out.fundSource=r.bankAccountId?("銀行:"+r.bankAccountId):"現金";
     if(out.countInStats===undefined)out.countInStats=false;
@@ -154,7 +167,7 @@ function normalizeRecord(r){
     if(out.countInStats===undefined)out.countInStats=!boolVal(r.settled,false);
   }
   if(!out.fundSource)out.fundSource=legacyFund();
-  if(out.countInStats===undefined)out.countInStats=!AUTO_NO_COUNT.includes(out.category);
+  if(out.countInStats===undefined)out.countInStats=!isAutoNoCount(out.recordType,out.category,out.subcategory,cfg);
   return out;
 }
 let config=loadConfig();
@@ -182,7 +195,7 @@ function ensureRecordCategories(){
   return changed;
 }
 function loadConfig(){try{const c=JSON.parse(store.getItem("ledger_config"));if(c&&c.expenseCategories)return normalizeConfig(c);}catch(e){}return normalizeConfig(null);}
-function loadRecords(){const out=[];for(let i=0;i<store.length;i++){const k=store.key(i);if(/^ledger_records_\d{4}$/.test(k)){try{out.push(...JSON.parse(store.getItem(k)||"[]"));}catch(e){}}}return out.map(normalizeRecord);}
+function loadRecords(){const out=[];for(let i=0;i<store.length;i++){const k=store.key(i);if(/^ledger_records_\d{4}$/.test(k)){try{out.push(...JSON.parse(store.getItem(k)||"[]"));}catch(e){}}}return out.map(r=>normalizeRecord(r,config));}
 function loadCash(){try{const c=JSON.parse(store.getItem("ledger_cash"));if(c&&typeof c.actual==="number")return c;}catch(e){}return{actual:0,baselineAt:new Date(0).toISOString(),draftActual:null};}
 function saveConfig(){store.setItem("ledger_config",JSON.stringify(config));}
 function saveCash(){store.setItem("ledger_cash",JSON.stringify(cash));}
@@ -273,7 +286,7 @@ function fundOptions(current){
 function editorHTML(kind,cat,sub,rec){
   const r=rec||{};
   const fund=rec?r.fundSource:"現金";
-  const count=rec?r.countInStats:!AUTO_NO_COUNT.includes(cat);
+  const count=rec?r.countInStats:!isAutoNoCount(kind==="expense"?"支出":"收入",cat,sub,config);
   let h='<div class="editor" id="editorBox">';
   h+='<label>金額（可打 120+80，退款打負數）</label><div class="amtrow"><input id="fAmount" inputmode="decimal" placeholder="0" value="'+esc(rec?r.amount:"")+'"><button type="button" class="opbtn" data-op="+">＋</button><button type="button" class="opbtn" data-op="-">－</button></div>';
   h+='<label>品項（可不填，空值用'+esc(sub||cat)+'）</label><input id="fName" value="'+esc(rec?r.name:"")+'" placeholder="'+esc(sub||cat)+'">';
@@ -412,6 +425,7 @@ function renderSettings(){
   +'<label>電子支付方式（一行一個）</label><textarea class="json" id="setPays">'+esc(config.paymentMethods.join("\n"))+'</textarea>'
   +'<label>支出分類 JSON（大分類：[子分類]）</label><textarea class="json" id="setCats">'+esc(JSON.stringify(config.expenseCategories,null,1))+'</textarea>'
   +'<label>收入分類（一行一個）</label><textarea class="json" id="setIncCats">'+esc(config.incomeCategories.join("\n"))+'</textarea>'
+  +'<label>自動不計入統計（一行一條，格式 支出:大分類/子分類，子分類可省略；只是新紀錄預設）</label><textarea class="json" id="setAutoNoCount">'+esc((config.autoNoCount||[]).join("\n"))+'</textarea>'
   +'<p class="hint">存檔按鈕匯出單一 Markdown 主檔（# setting 的 JSON＋# data 的 CSV）。匯入也吃舊 CSV 與舊設定 JSON。</p>'
   +'<div class="row"><button type="button" id="btnCloseSettings">取消</button><button type="button" class="primary" id="btnSaveSettings">儲存設定</button></div></div>';
   $("#btnCloseSettings").onclick=()=>dlg.close();
@@ -426,6 +440,7 @@ function renderSettings(){
       config=normalizeConfig(Object.assign({},config,{
         year,cashOpening:Number($("#setCashOpening").value)||0,expenseCategories:cats,
         incomeCategories:$("#setIncCats").value.split("\n").map(s=>s.trim()).filter(Boolean),
+        autoNoCount:$("#setAutoNoCount").value.split("\n").map(s=>s.trim()).filter(Boolean),
         creditCards:parseAcc($("#setCards").value,"openingOwed"),
         bankAccounts:parseAcc($("#setBanks").value,"openingBalance"),
         investmentAccounts:parseAcc($("#setInvests").value,"openingBalance"),
@@ -547,7 +562,7 @@ function parseCSV(text){
   if(cell!==""||row.length){row.push(cell);rows.push(row);}
   return rows;
 }
-function importCSVText(text){
+function importCSVText(text,cfg){
   const rows=parseCSV(text);
   if(rows.length<1)throw new Error("檔案是空的");
   const header=rows[0].map(h=>h.trim());
@@ -564,7 +579,7 @@ function importCSVText(text){
       advanceFor:get("advanceFor"),repayCardId:get("repayCardId"),paymentMethod:get("paymentMethod"),
       creditCardId:get("creditCardId"),bankAccountId:get("bankAccountId"),
       isNonCashFlow:get("isNonCashFlow"),settled:get("settled"),
-      note:get("note"),source:get("source")||"manual",createdAt:get("createdAt")||new Date().toISOString()}));
+      note:get("note"),source:get("source")||"manual",createdAt:get("createdAt")||new Date().toISOString()},cfg||config));
   });
   return{records:out,skipped};
 }
@@ -575,8 +590,9 @@ function parseMarkdownImport(text){
   if(!jsonMatch||!csvMatch)throw new Error("Markdown 主檔要含 # setting 的 json 區塊與 # data 的 csv 區塊");
   let setting;try{setting=JSON.parse(jsonMatch[1]);}catch(e){throw new Error("setting JSON 解析失敗："+e.message);}
   if(!setting.config||!setting.config.expenseCategories)throw new Error("setting 裡沒有 config");
-  const parsed=importCSVText(csvMatch[1]);
-  return{config:normalizeConfig(setting.config),cash:setting.cash||null,records:parsed.records,skipped:parsed.skipped};
+  const cfg=normalizeConfig(setting.config);
+  const parsed=importCSVText(csvMatch[1],cfg);
+  return{config:cfg,cash:setting.cash||null,records:parsed.records,skipped:parsed.skipped};
 }
 function applyImport(newConfig,newCash,newRecords,skipped,label){
   const y=String(newConfig?newConfig.year:config.year);
@@ -636,9 +652,9 @@ function init(){
 }
 if(typeof document!=="undefined"&&document.querySelector&&document.querySelector("#main"))init();
 // 測試掛鉤（瀏覽器裡無害）
-globalThis.__ledger={normalizeConfig,normalizeRecord,buildMarkdown,parseMarkdownImport,importCSVText,recordsToCSV,
+globalThis.__ledger={normalizeConfig,normalizeRecord,isAutoNoCount,buildMarkdown,parseMarkdownImport,importCSVText,recordsToCSV,
   bankBalance,investBalance,cardOwed,expectedCash,totalAssets,unsettledAdvances,
-  setState(s){if(s.config)config=normalizeConfig(s.config);if(s.records)records=s.records.map(normalizeRecord);
+  setState(s){if(s.config)config=normalizeConfig(s.config);if(s.records)records=s.records.map(r=>normalizeRecord(r,config));
     if(s.cash)cash=s.cash;if(s.selected)selected=s.selected;},
   getState(){return{config,records,cash,selected};}};
 </script>
