@@ -43,7 +43,7 @@ main{max-width:760px;margin:0 auto;padding:10px 12px calc(env(safe-area-inset-bo
 .checkrow input{width:22px;height:22px;flex:none}
 .hint{font-size:13px;color:var(--muted);line-height:1.5}
 .section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
-.section h2{margin:0 0 10px;font-size:17px}.section label{display:block;font-size:13px;color:var(--muted);margin:8px 0 3px}
+.section h2{margin:0 0 10px;font-size:17px}.section h2.sub{margin:16px 0 10px}.section label{display:block;font-size:13px;color:var(--muted);margin:8px 0 3px}
 .kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:15px}
 .kv:last-child{border-bottom:0}.kv b{white-space:nowrap}.diff{font-size:20px;font-weight:800}
 .diff.neg{color:var(--red)}.diff.pos{color:var(--green)}
@@ -327,12 +327,13 @@ function renderOther(){
   h+='<label>實際手上現金（數錢包後輸入）</label><input id="actualCash" inputmode="numeric" value="'+esc(draft)+'" placeholder="數一數錢包多少錢">';
   h+='<div class="kv"><span>差額（實際－預期）</span><b class="diff '+(diff===null?"":diff<0?"neg":"pos")+'" id="cashDiff">'+(diff===null?"—":fmt(diff))+'</b></div>';
   h+='<p class="hint">差額永遠在，是回憶線索：負的代表有支出沒記到。沖銷帳差就去支出或收入填金額消掉，想不起來記一筆「吃吃喝喝」（分類飲食費用），統計看得到有多少不明白的帳。</p>';
-  h+='<h2 style="margin-top:16px">對帳總覽</h2>';
+  h+='<h2 class="sub">對帳總覽</h2>';
   h+='<div class="kv"><span>手上現金（'+(draft===""?"預期":"實際")+'）</span><b>'+fmt(cashForTotal)+'</b></div>';
   config.bankAccounts.forEach(b=>{h+='<div class="kv"><span>銀行：'+esc(b.name)+'</span><b>'+fmt(bankBalance(b.id))+'</b></div>';});
   config.investmentAccounts.forEach(b=>{h+='<div class="kv"><span>投資：'+esc(b.name)+'（成本）</span><b>'+fmt(investBalance(b.id))+'</b></div>';});
   config.creditCards.forEach(c=>{h+='<div class="kv"><span>信用卡尚欠：'+esc(c.name)+'</span><b>'+fmt(cardOwed(c.id))+'</b></div>';});
-  h+='<div class="kv"><span><b>總資產（現金＋銀行＋投資－卡尚欠）</b></span><b>'+fmt(totalAssets(cashForTotal))+'</b></div></div>';
+  h+='<div class="kv"><span><b>總資產（現金＋銀行＋投資－卡尚欠）</b></span><b>'+fmt(totalAssets(cashForTotal))+'</b></div>';
+  h+=renderStats(true);
   // 信用卡還款（每月輸入，負債沖銷）
   const ym=selected.slice(0,7);
   const repays=records.filter(r=>r.repayCardId&&r.date.startsWith(ym)).sort((a,b)=>a.date.localeCompare(b.date));
@@ -357,7 +358,6 @@ function renderOther(){
   h+='<div class="row"><button type="button" id="btnAdvExport"'+(advs.length?"":" disabled")+'>匯出結帳檔</button>'
     +'<button type="button" class="primary" id="btnAdvSettle"'+(advs.length?"":" disabled")+'>結清（切不計入）</button></div>';
   h+='<p class="hint">結清後這批改為不計入統計，沒有 undo；切錯就重新匯入主檔。還錢進現金請另外記一筆收入（資金來源現金、不計入統計）。</p></div>';
-  h+=renderStats(true);
   h+='<div class="section"><h2>設定</h2><p class="hint">年份、信用卡年初未出帳、銀行與投資期初、墊款對象、分類。存檔匯出的是單一 Markdown 主檔（setting＋data）。</p><button type="button" id="btnSettings" style="width:100%;padding:11px 0">開啟設定</button></div>';
   return h;
 }
@@ -366,7 +366,7 @@ function renderStats(inline){
   const exp=ms.filter(r=>r.recordType==="支出").reduce((a,r)=>a+Number(r.amount||0),0);
   const inc=ms.filter(r=>r.recordType==="收入").reduce((a,r)=>a+Number(r.amount||0),0);
   const byCat={};ms.filter(r=>r.recordType==="支出").forEach(r=>{byCat[r.category]=(byCat[r.category]||0)+Number(r.amount||0);});
-  let h=inline?'<h2 style="margin-top:16px">'+esc(ym)+' 基本統計（只算計入統計）</h2>':'<div class="section"><h2>'+esc(ym)+' 基本統計（只算計入統計）</h2>';
+  let h=inline?'<h2 class="sub">'+esc(ym)+' 基本統計（只算計入統計）</h2>':'<div class="section"><h2>'+esc(ym)+' 基本統計（只算計入統計）</h2>';
   h+='<div class="kv"><span>本月支出</span><b>'+fmt(exp)+'</b></div><div class="kv"><span>本月收入</span><b>'+fmt(inc)+'</b></div>';
   Object.entries(byCat).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>{h+='<div class="kv"><span>'+esc(c)+'</span><b>'+fmt(v)+'</b></div>';});
   config.creditCards.forEach(c=>{
