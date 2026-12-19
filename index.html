@@ -250,6 +250,7 @@ function cardOwed(id){
   const c=config.creditCards.find(x=>x.id===id);let v=Number(c?c.openingOwed:0)||0;
   yearRecords().forEach(r=>{const a=Number(r.amount||0);
     if(r.recordType==="支出"&&r.fundSource==="信用卡:"+id)v+=a;
+    if(r.recordType==="收入"&&r.fundSource==="信用卡:"+id)v-=a;
     if(r.recordType==="支出"&&r.repayCardId===id)v-=a;});
   return v;
 }
@@ -383,8 +384,8 @@ function renderStats(inline){
   h+='<div class="kv"><span>本月支出</span><b>'+fmt(exp)+'</b></div><div class="kv"><span>本月收入</span><b>'+fmt(inc)+'</b></div>';
   Object.entries(byCat).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>{h+='<div class="kv"><span>'+esc(c)+'</span><b>'+fmt(v)+'</b></div>';});
   config.creditCards.forEach(c=>{
-    const spent=records.filter(r=>r.date.startsWith(ym)&&r.recordType==="支出"&&r.fundSource==="信用卡:"+c.id)
-      .reduce((a,r)=>a+Number(r.amount||0),0);
+    const spent=records.filter(r=>r.date.startsWith(ym)&&r.fundSource==="信用卡:"+c.id)
+      .reduce((a,r)=>a+(r.recordType==="支出"?Number(r.amount||0):-Number(r.amount||0)),0);
     h+='<div class="kv"><span>'+esc(c.name)+' 本月刷卡／目前尚欠</span><b>'+fmt(spent)+'／'+fmt(cardOwed(c.id))+'</b></div>';
   });
   return inline?h+'</div>':h+'</div>';
