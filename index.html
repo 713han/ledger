@@ -61,7 +61,7 @@ textarea.json{font-family:ui-monospace,monospace;font-size:13px;min-height:110px
 <body>
 <header>
   <div class="toprow">
-    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.7</small></h1>
+    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.8</small></h1>
     <button id="btnMonth" type="button">月曆</button>
     <button id="btnImport" type="button">匯入</button>
     <button id="btnSave" type="button" class="primary savebtn">存檔</button>
@@ -328,6 +328,7 @@ function renderIncome(){
   }
   return h;
 }
+function advanceNet(advs){return advs.reduce((a,r)=>a+(r.recordType==="收入"?-Number(r.amount||0):Number(r.amount||0)),0);}
 function unsettledAdvances(person,month){
   return records.filter(r=>r.advanceFor===person&&r.date.startsWith(month)&&r.countInStats)
     .sort((a,b)=>a.date.localeCompare(b.date)||String(a.createdAt).localeCompare(String(b.createdAt)));
@@ -363,7 +364,7 @@ function renderOther(){
     +'<button type="button" class="primary" id="btnRepaySave">'+(rr?"儲存修改":"新增還款")+'</button></div></div>';
   // 墊款月結
   const advs=unsettledAdvances(advanceSel.person,advanceSel.month);
-  const advTotal=advs.reduce((a,r)=>a+Number(r.amount||0),0);
+  const advTotal=advanceNet(advs);
   h+='<div class="section"><h2>墊款月結</h2>';
   h+='<label>墊款對象</label><select id="advPerson">'+config.advancePersons.map(p=>'<option value="'+esc(p)+'"'+(advanceSel.person===p?" selected":"")+'>'+esc(p)+'</option>').join("")+'</select>';
   h+='<label>月份</label><input id="advMonth" type="month" value="'+esc(advanceSel.month)+'">';
@@ -491,9 +492,9 @@ function saveRepay(){
   upsert(rec);repayEdit=null;render();toast("還款已儲存，尚欠已沖銷");
 }
 function advanceExportText(person,month,advs){
-  const total=advs.reduce((a,r)=>a+Number(r.amount||0),0);
+  const total=advanceNet(advs);
   let s="墊款結帳清單\n對象："+person+"\n月份："+month+"\n\n";
-  advs.forEach(r=>{s+=r.date+"　"+r.name+"　"+fmt(r.amount)+(r.note?"（"+r.note+"）":"")+"\n";});
+  advs.forEach(r=>{s+=r.date+"　"+r.name+"　"+(r.recordType==="收入"?"-":"")+fmt(r.amount)+(r.note?"（"+r.note+"）":"")+"\n";});
   s+="\n總額："+fmt(total)+"（"+advs.length+" 筆）\n";
   return s;
 }
@@ -519,7 +520,7 @@ function bindMain(){
     shareOrDownload("墊款結帳_"+advanceSel.person+"_"+advanceSel.month+".txt",advanceExportText(advanceSel.person,advanceSel.month,advs),"text/plain;charset=utf-8");};
   const as=$("#btnAdvSettle");
   if(as)as.onclick=()=>{const advs=unsettledAdvances(advanceSel.person,advanceSel.month);
-    const total=advs.reduce((a,r)=>a+Number(r.amount||0),0);
+    const total=advanceNet(advs);
     if(!confirm("結清 "+advanceSel.person+" "+advanceSel.month+" 墊款 "+advs.length+" 筆、總額 "+fmt(total)+"？\n這批將切為不計入統計，沒有 undo。"))return;
     const ids=new Set(advs.map(r=>r.id));
     records.forEach(r=>{if(ids.has(r.id))r.countInStats=false;});
@@ -654,7 +655,7 @@ function init(){
 if(typeof document!=="undefined"&&document.querySelector&&document.querySelector("#main"))init();
 // 測試掛鉤（瀏覽器裡無害）
 globalThis.__ledger={normalizeConfig,normalizeRecord,isAutoNoCount,buildMarkdown,parseMarkdownImport,importCSVText,recordsToCSV,
-  bankBalance,investBalance,cardOwed,expectedCash,totalAssets,unsettledAdvances,
+  bankBalance,investBalance,cardOwed,expectedCash,totalAssets,unsettledAdvances,advanceNet,advanceExportText,
   setState(s){if(s.config)config=normalizeConfig(s.config);if(s.records)records=s.records.map(r=>normalizeRecord(r,config));
     if(s.cash)cash=s.cash;if(s.selected)selected=s.selected;},
   getState(){return{config,records,cash,selected};}};
