@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#1f6f5b">
+<meta name="theme-color" content="#2563eb">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>翰斯記帳</title>
@@ -11,18 +11,18 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <style>
-:root{--green:#1f6f5b;--green2:#e7f3ef;--ink:#1c2420;--muted:#6b7670;--line:#dde4e0;--red:#b3261e;--amber:#fff4e0;--bg:#f7f9f8;--surface:#ffffff;--onaccent:#ffffff}
+:root{--green:#2563eb;--green2:#1e2a3d;--ink:#f2f5f9;--muted:#9aa7b5;--line:#2a3442;--red:#f28b82;--amber:#3a2f1a;--bg:#0b0e13;--surface:#151b24;--onaccent:#ffffff}
 *{box-sizing:border-box;touch-action:manipulation}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
 header{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 8px) 12px 8px}
 .toprow{display:flex;align-items:center;gap:8px}.toprow h1{font-size:19px;margin:0;flex:1}
 button{font:inherit;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 12px;cursor:pointer;color:var(--ink)}
 button:active{transform:scale(.98)}button:disabled{opacity:.35}.primary{background:var(--green);color:var(--onaccent);border-color:var(--green);font-weight:700}
-.savebtn{font-size:16px;padding:9px 18px}.danger{color:var(--red);border-color:#eec5c2}
+.savebtn{font-size:16px;padding:9px 18px}.danger{color:var(--red);border-color:var(--red)}
 .weekbar{display:flex;align-items:center;gap:4px;margin-top:8px}.weekbar .nav{padding:6px 10px}
 .week{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .day{border:0;background:transparent;padding:5px 0 4px;border-radius:10px;text-align:center;line-height:1.15}
 .day small{display:block;color:var(--muted);font-size:11px}.day b{font-size:16px}.day .amt{display:block;font-size:10px;color:var(--muted);min-height:12px}
-.day.sel{background:var(--green);color:var(--onaccent)}.day.sel small,.day.sel .amt{color:#d7ece4}.day.today{outline:1.5px solid var(--green)}
+.day.sel{background:var(--green);color:var(--onaccent)}.day.sel small,.day.sel .amt{color:var(--onaccent)}.day.today{outline:1.5px solid var(--green)}
 .tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}
 .tabs button{padding:9px 0;font-size:16px}.tabs button.sel{background:var(--green);color:var(--onaccent);border-color:var(--green);font-weight:700}
 main{max-width:760px;margin:0 auto;padding:10px 12px calc(env(safe-area-inset-bottom) + 40px)}
@@ -33,11 +33,11 @@ main{max-width:760px;margin:0 auto;padding:10px 12px calc(env(safe-area-inset-bo
 .cathead .sum{font-size:14px;color:var(--green);font-weight:700}
 .subrow{width:100%;display:flex;justify-content:space-between;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 14px 12px 22px;font-size:16px;background:var(--surface);text-align:left}
 .subrow .sum{color:var(--muted);font-size:14px}
-.rec{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-top:1px dashed var(--line);border-radius:0;padding:9px 14px 9px 34px;background:#fbfcfb;text-align:left;font-size:15px}
+.rec{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-top:1px dashed var(--line);border-radius:0;padding:9px 14px 9px 34px;background:var(--bg);text-align:left;font-size:15px}
 .rec small{color:var(--muted);display:block;font-size:12px}.rec .amt{font-weight:700;white-space:nowrap}
 .editor{background:var(--green2);border-top:1px solid var(--line);padding:12px 14px}
 .editor label{display:block;font-size:13px;color:var(--muted);margin:8px 0 3px}
-.editor input,.editor select,.editor textarea,.section input,.section select{width:100%;font:inherit;font-size:17px;padding:10px;border:1px solid #c4d2cb;border-radius:10px;background:var(--surface);color:var(--ink)}input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%}
+.editor input,.editor select,.editor textarea,.section input,.section select{width:100%;font:inherit;font-size:17px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%}
 .editor .row,.section .row{display:flex;gap:8px;margin-top:12px}.amtrow{display:flex;gap:8px}.amtrow input{flex:1;min-width:0}.opbtn{width:52px;font-size:20px;flex:none}.editor .row button,.section .row button{flex:1;padding:11px 0}
 .checkrow{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink);margin-top:10px}
 .checkrow input{width:22px;height:22px;flex:none}
@@ -51,7 +51,7 @@ dialog{border:0;border-radius:16px;padding:16px;width:min(94vw,520px);max-height
 dialog::backdrop{background:rgba(0,0,0,.4)}
 .monthgrid{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(6,52px);gap:4px;margin-top:10px}
 .mday{border:1px solid var(--line);border-radius:10px;padding:6px 2px;text-align:center;background:var(--surface);min-height:52px}
-.mday small{display:block;color:var(--muted);font-size:10px}.mday.sel{background:var(--green);color:var(--onaccent)}.mday.sel small{color:#d7ece4}
+.mday small{display:block;color:var(--muted);font-size:10px}.mday.sel{background:var(--green);color:var(--onaccent)}.mday.sel small{color:var(--onaccent)}
 .mhead{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;color:var(--muted);font-size:12px}
 textarea.json{font-family:ui-monospace,monospace;font-size:13px;min-height:110px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);background:#22302a;color:var(--onaccent);padding:11px 18px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;max-width:92vw;text-align:center}
@@ -61,7 +61,7 @@ textarea.json{font-family:ui-monospace,monospace;font-size:13px;min-height:110px
 <body>
 <header>
   <div class="toprow">
-    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.12</small></h1>
+    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.13</small></h1>
     <button id="btnMonth" type="button">月曆</button>
     <button id="btnImport" type="button">匯入</button>
     <button id="btnSave" type="button" class="primary savebtn">存檔</button>
@@ -94,7 +94,7 @@ const todayKey=()=>dateKey(new Date());
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const store=(typeof localStorage!=="undefined")?localStorage:(()=>{const m={};return{get length(){return Object.keys(m).length;},key:i=>Object.keys(m)[i]??null,getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=String(v);},removeItem:k=>{delete m[k];}};})();
 const CSV_FIELDS=["id","date","recordType","category","subcategory","name","amount","fundSource","countInStats","advanceFor","repayCardId","paymentMethod","note","source","createdAt","creditCardId","bankAccountId"];
-const DEFAULT_THEME={accent:"#1f6f5b",accentSoft:"#e7f3ef",text:"#1c2420",muted:"#6b7670",line:"#dde4e0",danger:"#b3261e",background:"#f7f9f8",surface:"#ffffff",onAccent:"#ffffff"};
+const DEFAULT_THEME={accent:"#2563eb",accentSoft:"#1e2a3d",text:"#f2f5f9",muted:"#9aa7b5",line:"#2a3442",danger:"#f28b82",background:"#0b0e13",surface:"#151b24",onAccent:"#ffffff"}; // 阿毛專屬色：黑底白字、藍底白字
 const THEME_VARS={accent:"--green",accentSoft:"--green2",text:"--ink",muted:"--muted",line:"--line",danger:"--red",background:"--bg",surface:"--surface",onAccent:"--onaccent"};
 const DEFAULT_AUTO_NO_COUNT=["支出:轉帳","支出:信用卡繳款","支出:投資","支出:特殊/借貸支出","收入:轉入","收入:投資","收入:借貸收入"];
 const DEFAULT_CONFIG={
