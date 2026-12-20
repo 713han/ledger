@@ -11,57 +11,57 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <style>
-:root{--green:#1f6f5b;--green2:#e7f3ef;--ink:#1c2420;--muted:#6b7670;--line:#dde4e0;--red:#b3261e;--amber:#fff4e0;--bg:#f7f9f8}
+:root{--green:#1f6f5b;--green2:#e7f3ef;--ink:#1c2420;--muted:#6b7670;--line:#dde4e0;--red:#b3261e;--amber:#fff4e0;--bg:#f7f9f8;--surface:#ffffff;--onaccent:#ffffff}
 *{box-sizing:border-box;touch-action:manipulation}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
-header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 8px) 12px 8px}
+header{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 8px) 12px 8px}
 .toprow{display:flex;align-items:center;gap:8px}.toprow h1{font-size:19px;margin:0;flex:1}
-button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;color:var(--ink)}
-button:active{transform:scale(.98)}button:disabled{opacity:.35}.primary{background:var(--green);color:#fff;border-color:var(--green);font-weight:700}
+button{font:inherit;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 12px;cursor:pointer;color:var(--ink)}
+button:active{transform:scale(.98)}button:disabled{opacity:.35}.primary{background:var(--green);color:var(--onaccent);border-color:var(--green);font-weight:700}
 .savebtn{font-size:16px;padding:9px 18px}.danger{color:var(--red);border-color:#eec5c2}
 .weekbar{display:flex;align-items:center;gap:4px;margin-top:8px}.weekbar .nav{padding:6px 10px}
 .week{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .day{border:0;background:transparent;padding:5px 0 4px;border-radius:10px;text-align:center;line-height:1.15}
 .day small{display:block;color:var(--muted);font-size:11px}.day b{font-size:16px}.day .amt{display:block;font-size:10px;color:var(--muted);min-height:12px}
-.day.sel{background:var(--green);color:#fff}.day.sel small,.day.sel .amt{color:#d7ece4}.day.today{outline:1.5px solid var(--green)}
+.day.sel{background:var(--green);color:var(--onaccent)}.day.sel small,.day.sel .amt{color:#d7ece4}.day.today{outline:1.5px solid var(--green)}
 .tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}
-.tabs button{padding:9px 0;font-size:16px}.tabs button.sel{background:var(--green);color:#fff;border-color:var(--green);font-weight:700}
+.tabs button{padding:9px 0;font-size:16px}.tabs button.sel{background:var(--green);color:var(--onaccent);border-color:var(--green);font-weight:700}
 main{max-width:760px;margin:0 auto;padding:10px 12px calc(env(safe-area-inset-bottom) + 40px)}
 .dateline{display:flex;justify-content:space-between;align-items:baseline;margin:4px 2px 10px}
 .dateline b{font-size:17px}.dateline span{color:var(--muted);font-size:13px}
-.cat{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
-.cathead{width:100%;display:flex;justify-content:space-between;align-items:center;border:0;border-radius:0;padding:13px 14px;font-size:17px;font-weight:700;background:#fff;text-align:left}
+.cat{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.cathead{width:100%;display:flex;justify-content:space-between;align-items:center;border:0;border-radius:0;padding:13px 14px;font-size:17px;font-weight:700;background:var(--surface);text-align:left}
 .cathead .sum{font-size:14px;color:var(--green);font-weight:700}
-.subrow{width:100%;display:flex;justify-content:space-between;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 14px 12px 22px;font-size:16px;background:#fff;text-align:left}
+.subrow{width:100%;display:flex;justify-content:space-between;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 14px 12px 22px;font-size:16px;background:var(--surface);text-align:left}
 .subrow .sum{color:var(--muted);font-size:14px}
 .rec{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-top:1px dashed var(--line);border-radius:0;padding:9px 14px 9px 34px;background:#fbfcfb;text-align:left;font-size:15px}
 .rec small{color:var(--muted);display:block;font-size:12px}.rec .amt{font-weight:700;white-space:nowrap}
 .editor{background:var(--green2);border-top:1px solid var(--line);padding:12px 14px}
 .editor label{display:block;font-size:13px;color:var(--muted);margin:8px 0 3px}
-.editor input,.editor select,.editor textarea,.section input,.section select{width:100%;font:inherit;font-size:17px;padding:10px;border:1px solid #c4d2cb;border-radius:10px;background:#fff;color:var(--ink)}input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%}
+.editor input,.editor select,.editor textarea,.section input,.section select{width:100%;font:inherit;font-size:17px;padding:10px;border:1px solid #c4d2cb;border-radius:10px;background:var(--surface);color:var(--ink)}input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%}
 .editor .row,.section .row{display:flex;gap:8px;margin-top:12px}.amtrow{display:flex;gap:8px}.amtrow input{flex:1;min-width:0}.opbtn{width:52px;font-size:20px;flex:none}.editor .row button,.section .row button{flex:1;padding:11px 0}
 .checkrow{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink);margin-top:10px}
 .checkrow input{width:22px;height:22px;flex:none}
 .hint{font-size:13px;color:var(--muted);line-height:1.5}
-.section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.section{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .section h2{margin:0 0 10px;font-size:17px}.section h2.sub{margin:16px 0 10px}.section label{display:block;font-size:13px;color:var(--muted);margin:8px 0 3px}
 .kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:15px}
-.kv:last-child{border-bottom:0}.kv b{white-space:nowrap}.diff{font-size:20px;font-weight:800}
+.kv:last-child{border-bottom:0}.kv.subtotal{border-top:1.5px solid var(--line);border-bottom:0;font-weight:700;padding-top:9px;margin-top:2px}.kv.catrow span{padding-left:14px;color:var(--muted)}.stathead{font-weight:700;margin-top:12px}.kv b{white-space:nowrap}.diff{font-size:20px;font-weight:800}
 .diff.neg{color:var(--red)}.diff.pos{color:var(--green)}
 dialog{border:0;border-radius:16px;padding:16px;width:min(94vw,520px);max-height:88vh;overflow:auto}
 dialog::backdrop{background:rgba(0,0,0,.4)}
 .monthgrid{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(6,52px);gap:4px;margin-top:10px}
-.mday{border:1px solid var(--line);border-radius:10px;padding:6px 2px;text-align:center;background:#fff;min-height:52px}
-.mday small{display:block;color:var(--muted);font-size:10px}.mday.sel{background:var(--green);color:#fff}.mday.sel small{color:#d7ece4}
+.mday{border:1px solid var(--line);border-radius:10px;padding:6px 2px;text-align:center;background:var(--surface);min-height:52px}
+.mday small{display:block;color:var(--muted);font-size:10px}.mday.sel{background:var(--green);color:var(--onaccent)}.mday.sel small{color:#d7ece4}
 .mhead{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;color:var(--muted);font-size:12px}
 textarea.json{font-family:ui-monospace,monospace;font-size:13px;min-height:110px}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);background:#22302a;color:#fff;padding:11px 18px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;max-width:92vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);background:#22302a;color:var(--onaccent);padding:11px 18px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;max-width:92vw;text-align:center}
 .toast.show{opacity:1}
 </style>
 </head>
 <body>
 <header>
   <div class="toprow">
-    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.11</small></h1>
+    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.12</small></h1>
     <button id="btnMonth" type="button">月曆</button>
     <button id="btnImport" type="button">匯入</button>
     <button id="btnSave" type="button" class="primary savebtn">存檔</button>
@@ -94,6 +94,8 @@ const todayKey=()=>dateKey(new Date());
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const store=(typeof localStorage!=="undefined")?localStorage:(()=>{const m={};return{get length(){return Object.keys(m).length;},key:i=>Object.keys(m)[i]??null,getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=String(v);},removeItem:k=>{delete m[k];}};})();
 const CSV_FIELDS=["id","date","recordType","category","subcategory","name","amount","fundSource","countInStats","advanceFor","repayCardId","paymentMethod","note","source","createdAt","creditCardId","bankAccountId"];
+const DEFAULT_THEME={accent:"#1f6f5b",accentSoft:"#e7f3ef",text:"#1c2420",muted:"#6b7670",line:"#dde4e0",danger:"#b3261e",background:"#f7f9f8",surface:"#ffffff",onAccent:"#ffffff"};
+const THEME_VARS={accent:"--green",accentSoft:"--green2",text:"--ink",muted:"--muted",line:"--line",danger:"--red",background:"--bg",surface:"--surface",onAccent:"--onaccent"};
 const DEFAULT_AUTO_NO_COUNT=["支出:轉帳","支出:信用卡繳款","支出:投資","支出:特殊/借貸支出","收入:轉入","收入:投資","收入:借貸收入"];
 const DEFAULT_CONFIG={
   version:2,
@@ -106,6 +108,7 @@ const DEFAULT_CONFIG={
   investmentAccounts:[{id:"stock",name:"股票",openingBalance:0},{id:"gold",name:"黃金",openingBalance:0}],
   advancePersons:["媽媽"],
   cashOpening:0,
+  theme:{...DEFAULT_THEME},
   paymentMethods:["Linepay(信用卡)","Linepay(銀行帳戶)","街口(信用卡)","悠遊付(銀行帳戶)"]
 };
 function normalizeConfig(c){
@@ -125,6 +128,13 @@ function normalizeConfig(c){
   if(!Array.isArray(cfg.advancePersons))cfg.advancePersons=["媽媽"];
   cfg.cashOpening=Number(cfg.cashOpening)||0;
   if(!Array.isArray(cfg.paymentMethods))cfg.paymentMethods=[...DEFAULT_CONFIG.paymentMethods];
+  const theme={...DEFAULT_THEME};
+  if(cfg.theme&&typeof cfg.theme==="object")for(const k of Object.keys(DEFAULT_THEME)){
+    const v=String(cfg.theme[k]||"").trim();
+    if(v&&!/^[#a-zA-Z0-9(),.\s%-]+$/.test(v))continue;
+    if(v)theme[k]=v;
+  }
+  cfg.theme=theme;
   return cfg;
 }
 function boolVal(v,def){if(v===true||v==="true"||v==="1"||v===1)return true;if(v===false||v==="false"||v==="0"||v===0)return false;return def;}
@@ -198,6 +208,12 @@ function loadConfig(){try{const c=JSON.parse(store.getItem("ledger_config"));if(
 function loadRecords(){const out=[];for(let i=0;i<store.length;i++){const k=store.key(i);if(/^ledger_records_\d{4}$/.test(k)){try{out.push(...JSON.parse(store.getItem(k)||"[]"));}catch(e){}}}return out.map(r=>normalizeRecord(r,config));}
 function loadCash(){try{const c=JSON.parse(store.getItem("ledger_cash"));if(c&&typeof c.actual==="number")return c;}catch(e){}return{actual:0,baselineAt:new Date(0).toISOString(),draftActual:null};}
 function saveConfig(){store.setItem("ledger_config",JSON.stringify(config));}
+function applyTheme(){
+  if(typeof document==="undefined"||!document.documentElement)return;
+  const t=(config&&config.theme)||DEFAULT_THEME;
+  for(const[k,v]of Object.entries(THEME_VARS))document.documentElement.style.setProperty(v,t[k]||DEFAULT_THEME[k]);
+  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content",t.accent||DEFAULT_THEME.accent);
+}
 function saveCash(){store.setItem("ledger_cash",JSON.stringify(cash));}
 function saveRecords(){
   const byYear={};records.forEach(r=>{const y=(r.date||todayKey()).slice(0,4);(byYear[y]=byYear[y]||[]).push(r);});
@@ -384,10 +400,16 @@ function renderStats(inline){
   const ym=selected.slice(0,7);const ms=records.filter(r=>r.date.startsWith(ym)&&r.countInStats);
   const exp=ms.filter(r=>r.recordType==="支出").reduce((a,r)=>a+Number(r.amount||0),0);
   const inc=ms.filter(r=>r.recordType==="收入").reduce((a,r)=>a+Number(r.amount||0),0);
-  const byCat={};ms.filter(r=>r.recordType==="支出").forEach(r=>{byCat[r.category]=(byCat[r.category]||0)+Number(r.amount||0);});
+  const byExp={};ms.filter(r=>r.recordType==="支出").forEach(r=>{byExp[r.category]=(byExp[r.category]||0)+Number(r.amount||0);});
+  const byInc={};ms.filter(r=>r.recordType==="收入").forEach(r=>{byInc[r.category]=(byInc[r.category]||0)+Number(r.amount||0);});
   let h=inline?'<h2 class="sub">'+esc(ym)+' 基本統計（只算計入統計）</h2>':'<div class="section"><h2>'+esc(ym)+' 基本統計（只算計入統計）</h2>';
-  h+='<div class="kv"><span>本月支出</span><b>'+fmt(exp)+'</b></div><div class="kv"><span>本月收入</span><b>'+fmt(inc)+'</b></div>';
-  Object.entries(byCat).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>{h+='<div class="kv"><span>'+esc(c)+'</span><b>'+fmt(v)+'</b></div>';});
+  h+='<div class="kv stathead"><span>支出</span><b></b></div>';
+  Object.entries(byExp).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>{h+='<div class="kv catrow"><span>'+esc(c)+'</span><b>'+fmt(v)+'</b></div>';});
+  h+='<div class="kv subtotal"><span>本月支出</span><b>'+fmt(exp)+'</b></div>';
+  h+='<div class="kv stathead"><span>收入</span><b></b></div>';
+  Object.entries(byInc).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>{h+='<div class="kv catrow"><span>'+esc(c)+'</span><b>'+fmt(v)+'</b></div>';});
+  h+='<div class="kv subtotal"><span>本月收入</span><b>'+fmt(inc)+'</b></div>';
+  h+='<div class="kv subtotal"><span>本月結餘</span><b>'+fmt(inc-exp)+'</b></div>';
   config.creditCards.forEach(c=>{
     const spent=records.filter(r=>r.date.startsWith(ym)&&r.fundSource==="信用卡:"+c.id)
       .reduce((a,r)=>a+(r.recordType==="支出"?Number(r.amount||0):-Number(r.amount||0)),0);
@@ -422,7 +444,7 @@ function renderMonth(){
 function renderSettings(){
   const dlg=$("#settingsDialog");
   dlg.innerHTML='<h2 style="margin-top:0">設定</h2>'
-  +'<div class="editor" style="background:#fff;border:0;padding:0">'
+  +'<div class="editor" style="background:var(--surface);border:0;padding:0">'
   +'<label>年份（表單只處理這一年，一年一份主檔）</label><input id="setYear" inputmode="numeric" value="'+esc(config.year)+'">'
   +'<label>現金期初（年初手上現金，差額永遠在、沖銷去支出收入填）</label><input id="setCashOpening" inputmode="numeric" value="'+esc(config.cashOpening||0)+'">'
   +'<label>信用卡（一行一張，格式 id|名稱|年初未出帳）</label><textarea class="json" id="setCards">'+esc(config.creditCards.map(c=>c.id+"|"+c.name+"|"+(c.openingOwed||0)).join("\n"))+'</textarea>'
@@ -433,9 +455,16 @@ function renderSettings(){
   +'<label>支出分類 JSON（大分類：[子分類]）</label><textarea class="json" id="setCats">'+esc(JSON.stringify(config.expenseCategories,null,1))+'</textarea>'
   +'<label>收入分類（一行一個）</label><textarea class="json" id="setIncCats">'+esc(config.incomeCategories.join("\n"))+'</textarea>'
   +'<label>自動不計入統計（一行一條，格式 支出:大分類/子分類，子分類可省略；只是新紀錄預設）</label><textarea class="json" id="setAutoNoCount">'+esc((config.autoNoCount||[]).join("\n"))+'</textarea>'
+  +'<label>佈景主題顏色（一行一個，格式 名稱|色碼；改完儲存或改主檔 setting 匯入都行）</label><textarea class="json" id="setTheme">'+esc(Object.entries(config.theme||DEFAULT_THEME).map(([k,v])=>k+"|"+v).join("\n"))+'</textarea>'
   +'<p class="hint">存檔按鈕匯出單一 Markdown 主檔（# setting 的 JSON＋# data 的 CSV）。匯入也吃舊 CSV 與舊設定 JSON。</p>'
-  +'<div class="row"><button type="button" id="btnCloseSettings">取消</button><button type="button" class="primary" id="btnSaveSettings">儲存設定</button></div></div>';
+  +'<div class="row"><button type="button" id="btnCloseSettings">取消</button><button type="button" class="primary" id="btnSaveSettings">儲存設定</button><button type="button" id="btnNewYear">開新檔案</button></div></div>';
   $("#btnCloseSettings").onclick=()=>dlg.close();
+  $("#btnNewYear").onclick=()=>{
+    const ny=config.year+1;
+    if(!confirm("開 "+ny+" 年新檔案？先確認 "+config.year+" 年帳已記完並按存檔保存舊年主檔。新檔期初自動帶入今年年底餘額，舊檔不動。"))return;
+    shareOrDownload("記帳_"+ny+".md",buildNextYearMarkdown(),"text/markdown;charset=utf-8");
+    toast(ny+" 年新檔案已匯出，跨年匯入即可");
+  };
   $("#btnSaveSettings").onclick=()=>{
     try{
       const cats=JSON.parse($("#setCats").value);
@@ -452,9 +481,10 @@ function renderSettings(){
         bankAccounts:parseAcc($("#setBanks").value,"openingBalance"),
         investmentAccounts:parseAcc($("#setInvests").value,"openingBalance"),
         advancePersons:$("#setAdvancePersons").value.split("\n").map(s=>s.trim()).filter(Boolean),
-        paymentMethods:$("#setPays").value.split("\n").map(s=>s.trim()).filter(Boolean)
+        paymentMethods:$("#setPays").value.split("\n").map(s=>s.trim()).filter(Boolean),
+        theme:Object.fromEntries($("#setTheme").value.split("\n").map(s=>s.trim()).filter(Boolean).map(line=>{const i=line.indexOf("|");return[line.slice(0,i).trim(),line.slice(i+1).trim()];}))
       }));
-      saveConfig();selected=clampToYear(selected);advanceSel.month=selected.slice(0,7);
+      saveConfig();applyTheme();selected=clampToYear(selected);advanceSel.month=selected.slice(0,7);
       if(!config.advancePersons.includes(advanceSel.person))advanceSel.person=config.advancePersons[0]||"";
       dlg.close();render();toast("設定已儲存");
     }catch(e){alert("設定有誤，沒有儲存："+e.message);}
@@ -561,6 +591,25 @@ function buildMarkdown(){
   const setting=JSON.stringify({config,cash},null,2);
   return "\ufeff# 記帳 "+config.year+"\n\n# setting\n\n```json\n"+setting+"\n```\n\n# data\n\n```csv\n"+recordsToCSV(yearRecords())+"```\n";
 }
+function buildNextYearMarkdown(){
+  const ny=config.year+1;
+  const cfg=structuredClone(config);cfg.year=ny;
+  cfg.bankAccounts=config.bankAccounts.map(b=>({...b,openingBalance:bankBalance(b.id)}));
+  cfg.investmentAccounts=config.investmentAccounts.map(b=>({...b,openingBalance:investBalance(b.id)}));
+  cfg.creditCards=config.creditCards.map(c=>({...c,openingOwed:cardOwed(c.id)}));
+  cfg.cashOpening=expectedCash();
+  const carry=[];
+  for(const person of config.advancePersons){
+    const advs=yearRecords().filter(r=>r.advanceFor===person&&r.countInStats);
+    const net=advanceNet(advs);
+    if(net!==0)carry.push({id:uid(),date:ny+"-01-01",recordType:net>0?"支出":"收入",
+      category:net>0?"特殊":"其他",subcategory:net>0?"借貸支出":"",name:net>0?person+"欠款":"欠"+person,
+      amount:Math.abs(net),fundSource:"現金",countInStats:true,advanceFor:person,repayCardId:"",
+      paymentMethod:"",note:"跨年結轉（"+config.year+" 年往來淨額）",source:"manual",createdAt:new Date().toISOString()});
+  }
+  const setting=JSON.stringify({config:cfg,cash:{actual:0,baselineAt:new Date(0).toISOString(),draftActual:null}},null,2);
+  return "\ufeff# 記帳 "+ny+"\n\n# setting\n\n```json\n"+setting+"\n```\n\n# data\n\n```csv\n"+recordsToCSV(carry)+"```\n";
+}
 async function shareOrDownload(filename,content,type){
   const file=new File([content],filename,{type});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:filename});return;}catch(e){if(e.name==="AbortError")return;}}
@@ -619,7 +668,7 @@ function applyImport(newConfig,newCash,newRecords,skipped,label){
   const msg="匯入"+label+"將"+(newConfig?"取代設定與現金基準，並":"")+"取代 "+y+" 年目前 "+current+" 筆紀錄，換成檔案裡 "+inYear.length+" 筆"
     +(outYear?"（其他年度 "+outYear+" 筆不匯入）":"")+(skipped?"（跳過 "+skipped+" 列錯誤）":"")+"。確定嗎？";
   if(!confirm(msg))return false;
-  if(newConfig){config=newConfig;saveConfig();}
+  if(newConfig){config=newConfig;saveConfig();applyTheme();}
   if(newCash&&typeof newCash.actual==="number"){cash=newCash;saveCash();}
   records=records.filter(r=>!r.date.startsWith(y)).concat(inYear);saveRecords();ensureRecordCategories();
   selected=clampToYear(selected);advanceSel={person:config.advancePersons[0]||"",month:selected.slice(0,7)};
@@ -627,6 +676,7 @@ function applyImport(newConfig,newCash,newRecords,skipped,label){
   return true;
 }
 function init(){
+  applyTheme();
   $("#btnSave").onclick=()=>{shareOrDownload("記帳_"+config.year+"_"+todayKey()+".md",buildMarkdown(),"text/markdown;charset=utf-8");toast(config.year+" 年主檔已匯出（Markdown）");};
   $("#btnImport").onclick=()=>$("#fileImport").click();
   $("#fileImport").onchange=async e=>{
@@ -640,7 +690,7 @@ function init(){
         const data=JSON.parse(trimmed);
         if(!data.config||!data.config.expenseCategories)throw new Error("不是記帳設定 JSON");
         if(!confirm("匯入舊設定 JSON 將取代目前設定與現金對帳基準（紀錄不動）。確定嗎？"))return;
-        config=normalizeConfig(data.config);saveConfig();ensureRecordCategories();
+        config=normalizeConfig(data.config);saveConfig();applyTheme();ensureRecordCategories();
         if(data.cash&&typeof data.cash.actual==="number"){cash=data.cash;saveCash();}
         selected=clampToYear(selected);render();toast("設定已匯入");
       }else{
@@ -668,9 +718,9 @@ function init(){
 }
 if(typeof document!=="undefined"&&document.querySelector&&document.querySelector("#main"))init();
 // 測試掛鉤（瀏覽器裡無害）
-globalThis.__ledger={normalizeConfig,normalizeRecord,isAutoNoCount,buildMarkdown,parseMarkdownImport,importCSVText,recordsToCSV,
+globalThis.__ledger={normalizeConfig,normalizeRecord,isAutoNoCount,buildMarkdown,buildNextYearMarkdown,parseMarkdownImport,importCSVText,recordsToCSV,applyTheme,DEFAULT_THEME,
   bankBalance,investBalance,cardOwed,expectedCash,totalAssets,unsettledAdvances,advanceNet,advanceExportText,
-  setState(s){if(s.config)config=normalizeConfig(s.config);if(s.records)records=s.records.map(r=>normalizeRecord(r,config));
+  setState(s){if(s.config){config=normalizeConfig(s.config);applyTheme();}if(s.records)records=s.records.map(r=>normalizeRecord(r,config));
     if(s.cash)cash=s.cash;if(s.selected)selected=s.selected;},
   getState(){return{config,records,cash,selected};}};
 </script>
