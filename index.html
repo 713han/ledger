@@ -45,7 +45,7 @@ main{max-width:760px;margin:0 auto;padding:10px 12px calc(env(safe-area-inset-bo
 .section{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .section h2{margin:0 0 10px;font-size:17px}.section h2.sub{margin:16px 0 10px}.section label{display:block;font-size:13px;color:var(--muted);margin:8px 0 3px}
 .kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:15px}
-.kv:last-child{border-bottom:0}.kv.subtotal{border-top:1.5px solid var(--line);border-bottom:0;font-weight:700;padding-top:9px;margin-top:2px}.kv.catrow span{padding-left:14px;color:var(--muted)}.stathead{font-weight:700;margin-top:12px}.kv b{white-space:nowrap}.diff{font-size:20px;font-weight:800}
+.kv:last-child{border-bottom:0}.kv.subtotal{border-top:1.5px solid var(--line);border-bottom:0;font-weight:700;padding-top:9px;margin-top:2px}.kv.catrow span{padding-left:14px;color:var(--muted)}.stathead{font-weight:700;margin-top:12px}.editorhead{display:flex;justify-content:space-between;align-items:center;font-weight:700}.gearbtn{padding:4px 10px;font-size:18px;line-height:1}.pickrow.sel{background:var(--green);color:var(--onaccent)}.kv b{white-space:nowrap}.diff{font-size:20px;font-weight:800}
 .diff.neg{color:var(--red)}.diff.pos{color:var(--green)}
 dialog{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--surface);color:var(--ink);width:min(94vw,520px);max-height:88vh;overflow:auto}
 dialog::backdrop{background:rgba(0,0,0,.4)}
@@ -61,7 +61,7 @@ textarea.json{font-family:ui-monospace,monospace;font-size:13px;min-height:110px
 <body>
 <header>
   <div class="toprow">
-    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.15</small></h1>
+    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.16</small></h1>
     <button id="btnMonth" type="button">月曆</button>
     <button id="btnImport" type="button">匯入</button>
     <button id="btnSave" type="button" class="primary savebtn">存檔</button>
@@ -81,6 +81,7 @@ textarea.json{font-family:ui-monospace,monospace;font-size:13px;min-height:110px
 <input type="file" id="fileImport" accept=".md,.markdown,.csv,.json,text/markdown,text/csv,application/json" hidden>
 <dialog id="monthDialog"></dialog>
 <dialog id="settingsDialog"></dialog>
+<dialog id="catDialog"></dialog>
 <div class="toast" id="toast"></div>
 <script>
 "use strict";
@@ -301,19 +302,55 @@ function fundOptions(current){
   return h;
 }
 function editorHTML(kind,cat,sub,rec){
-  const r=rec||{};
-  const fund=rec?r.fundSource:"現金";
-  const count=rec?r.countInStats:!isAutoNoCount(kind==="expense"?"支出":"收入",cat,sub,config);
+  const r=rec||{};const d=(editor&&editor.draft)||{};
+  const curCat=editor?editor.category:cat,curSub=editor?(editor.subcategory||""):sub;
+  const fund=d.fund!==undefined?d.fund:(rec?r.fundSource:"現金");
+  const count=d.count!==undefined?d.count:(rec?r.countInStats:!isAutoNoCount(kind==="expense"?"支出":"收入",curCat,curSub,config));
   let h='<div class="editor" id="editorBox">';
-  h+='<label>金額（可打 120+80，退款打負數）</label><div class="amtrow"><input id="fAmount" inputmode="decimal" placeholder="0" value="'+esc(rec?r.amount:"")+'"><button type="button" class="opbtn" data-op="+">＋</button><button type="button" class="opbtn" data-op="-">－</button></div>';
-  h+='<label>品項（可不填，空值用'+esc(sub||cat)+'）</label><input id="fName" value="'+esc(rec?r.name:"")+'" placeholder="'+esc(sub||cat)+'">';
+  h+='<div class="editorhead"><span>'+esc(kind==="expense"?(curCat+(curSub?"／"+curSub:"")):curCat)+'</span><button type="button" class="gearbtn" id="btnCatGear" aria-label="換分類" title="換分類">⚙</button></div>';
+  h+='<label>金額（可打 120+80，退款打負數）</label><div class="amtrow"><input id="fAmount" inputmode="decimal" placeholder="0" value="'+esc(d.amount!==undefined?d.amount:(rec?r.amount:""))+'"><button type="button" class="opbtn" data-op="+">＋</button><button type="button" class="opbtn" data-op="-">－</button></div>';
+  h+='<label>品項（可不填，空值用'+esc(curSub||curCat)+'）</label><input id="fName" value="'+esc(d.name!==undefined?d.name:(rec?r.name:""))+'" placeholder="'+esc(curSub||curCat)+'">';
   h+='<label>資金來源</label><select id="fFund">'+fundOptions(fund)+'</select>';
-  h+='<label>電子支付方式（可不填）</label><select id="fPay"><option value="">無</option>'+config.paymentMethods.map(p=>'<option value="'+esc(p)+'"'+(r.paymentMethod===p?" selected":"")+'>'+esc(p)+'</option>').join("")+'</select>';
-  h+='<label>墊款對象（非墊款選無）</label><select id="fAdvance"><option value="">無</option>'+config.advancePersons.map(p=>'<option value="'+esc(p)+'"'+(r.advanceFor===p?" selected":"")+'>'+esc(p)+'</option>').join("")+'</select>';
+  const pay=d.pay!==undefined?d.pay:r.paymentMethod;
+  h+='<label>電子支付方式（可不填）</label><select id="fPay"><option value="">無</option>'+config.paymentMethods.map(x=>'<option value="'+esc(x)+'"'+(pay===x?" selected":"")+'>'+esc(x)+'</option>').join("")+'</select>';
+  const adv=d.advance!==undefined?d.advance:r.advanceFor;
+  h+='<label>墊款對象（非墊款選無）</label><select id="fAdvance"><option value="">無</option>'+config.advancePersons.map(x=>'<option value="'+esc(x)+'"'+(adv===x?" selected":"")+'>'+esc(x)+'</option>').join("")+'</select>';
   h+='<label class="checkrow"><input type="checkbox" id="fCount"'+(count?" checked":"")+'> 計入統計</label>';
-  h+='<label>備註 note（可不填）</label><input id="fNote" value="'+esc(r.note||"")+'">';
+  h+='<label>備註 note（可不填）</label><input id="fNote" value="'+esc(d.note!==undefined?d.note:(r.note||""))+'">';
   h+='<div class="row"><button type="button" id="btnCancelEdit">取消</button>'+(rec?'<button type="button" class="danger" id="btnDeleteRec">刪除</button>':"")+'<button type="button" class="primary" id="btnSaveRec">儲存</button></div></div>';
   return h;
+}
+function captureDraft(){
+  if(!editor||!$("#fAmount"))return;
+  editor.draft={amount:$("#fAmount").value,name:$("#fName").value,fund:$("#fFund").value,
+    pay:$("#fPay").value,advance:$("#fAdvance").value,count:$("#fCount").checked,note:$("#fNote").value};
+}
+let pickerOpen={};
+function renderCatPicker(){
+  const dlg=$("#catDialog");if(!editor)return;
+  let h='<h2 style="margin-top:0">換分類</h2>';
+  if(editor.kind==="expense"){
+    for(const[cat,subs]of Object.entries(config.expenseCategories)){
+      const open=pickerOpen[cat]!==undefined?pickerOpen[cat]:(cat===editor.category);
+      h+='<div class="cat"><button type="button" class="cathead" data-pickcat="'+esc(cat)+'"><span>'+(open?"▾ ":"▸ ")+esc(cat)+'</span></button>';
+      if(open)for(const sub of subs){
+        const sel=cat===editor.category&&sub===(editor.subcategory||"");
+        h+='<button type="button" class="subrow pickrow'+(sel?" sel":"")+'" data-picksub="'+esc(cat)+"|"+esc(sub)+'"><span>'+esc(sub)+(sel?"　✓":"")+'</span></button>';
+      }
+      h+='</div>';
+    }
+  }else{
+    for(const cat of config.incomeCategories){
+      const sel=cat===editor.category;
+      h+='<button type="button" class="subrow pickrow'+(sel?" sel":"")+'" style="border:1px solid var(--line);border-radius:10px;margin-bottom:6px" data-pickinc="'+esc(cat)+'"><span>'+esc(cat)+(sel?"　✓":"")+'</span></button>';
+    }
+  }
+  h+='<div class="row" style="display:flex;margin-top:10px"><button type="button" id="btnPickCancel" style="flex:1;padding:11px 0">取消</button></div>';
+  dlg.innerHTML=h;
+  dlg.querySelectorAll("[data-pickcat]").forEach(b=>b.onclick=()=>{const c=b.dataset.pickcat;pickerOpen[c]=!(pickerOpen[c]!==undefined?pickerOpen[c]:(c===editor.category));renderCatPicker();});
+  dlg.querySelectorAll("[data-picksub]").forEach(b=>b.onclick=()=>{const[cat,sub]=b.dataset.picksub.split("|");captureDraft();editor.category=cat;editor.subcategory=sub;dlg.close();render();});
+  dlg.querySelectorAll("[data-pickinc]").forEach(b=>b.onclick=()=>{captureDraft();editor.category=b.dataset.pickinc;editor.subcategory="";dlg.close();render();});
+  $("#btnPickCancel").onclick=()=>dlg.close();
 }
 function renderExpense(){
   const day=dayRecords(selected);let h="";
@@ -542,6 +579,7 @@ function bindMain(){
   document.querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>{const r=records.find(x=>x.id===b.dataset.rec);if(!r)return;
     editor={kind:r.recordType==="收入"?"income":"expense",category:r.category,subcategory:r.subcategory,recordId:r.id};render();});
   const sc=$("#btnSaveRec");if(sc)sc.onclick=saveEditor;
+  const gear=$("#btnCatGear");if(gear)gear.onclick=()=>{pickerOpen={};renderCatPicker();$("#catDialog").showModal();};
   const cc=$("#btnCancelEdit");if(cc)cc.onclick=()=>{editor=null;render();};
   const dc=$("#btnDeleteRec");if(dc)dc.onclick=()=>{if(confirm("刪除這筆紀錄？")){records=records.filter(r=>r.id!==editor.recordId);saveRecords();editor=null;render();toast("已刪除");}};
   document.querySelectorAll("[data-repayrec]").forEach(b=>b.onclick=()=>{repayEdit=b.dataset.repayrec;render();});
