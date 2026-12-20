@@ -61,7 +61,7 @@ textarea.json{font-family:ui-monospace,monospace;font-size:13px;min-height:110px
 <body>
 <header>
   <div class="toprow">
-    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.10</small></h1>
+    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.11</small></h1>
     <button id="btnMonth" type="button">月曆</button>
     <button id="btnImport" type="button">匯入</button>
     <button id="btnSave" type="button" class="primary savebtn">存檔</button>
@@ -368,11 +368,15 @@ function renderOther(){
   h+='<div class="section"><h2>墊款月結</h2>';
   h+='<label>墊款對象</label><select id="advPerson">'+config.advancePersons.map(p=>'<option value="'+esc(p)+'"'+(advanceSel.person===p?" selected":"")+'>'+esc(p)+'</option>').join("")+'</select>';
   h+='<label>月份</label><input id="advMonth" type="month" value="'+esc(advanceSel.month)+'">';
-  h+=advs.length?advs.map(r=>'<div class="kv"><span>'+esc(r.date+"　"+r.name)+'</span><b>'+fmt(r.amount)+'</b></div>').join(""):'<p class="hint">這個月沒有未結清墊款。</p>';
-  h+='<div class="kv"><span><b>未結清總額（'+advs.length+' 筆）</b></span><b>'+fmt(advTotal)+'</b></div>';
+  const advOut=advs.filter(r=>r.recordType!=="收入").reduce((a,r)=>a+Number(r.amount||0),0);
+  const advIn=advs.filter(r=>r.recordType==="收入").reduce((a,r)=>a+Number(r.amount||0),0);
+  h+=advs.length?advs.map(r=>'<div class="kv"><span>'+esc(r.date+"　"+r.name)+'</span><b>'+(r.recordType==="收入"?"-":"")+fmt(r.amount)+'</b></div>').join(""):'<p class="hint">這個月沒有未結清墊款。</p>';
+  h+='<div class="kv"><span>你墊的</span><b>'+fmt(advOut)+'</b></div>';
+  h+='<div class="kv"><span>'+esc(advanceSel.person)+'墊的</span><b>-'+fmt(advIn)+'</b></div>';
+  h+='<div class="kv"><span><b>淨額（'+advs.length+' 筆，負數代表你多欠'+esc(advanceSel.person)+'）</b></span><b>'+fmt(advTotal)+'</b></div>';
   h+='<div class="row"><button type="button" id="btnAdvExport"'+(advs.length?"":" disabled")+'>匯出結帳檔</button>'
     +'<button type="button" class="primary" id="btnAdvSettle"'+(advs.length?"":" disabled")+'>結清（切不計入）</button></div>';
-  h+='<p class="hint">結清後這批改為不計入統計，沒有 undo；切錯就重新匯入主檔。還錢進現金請另外記一筆收入（資金來源現金、不計入統計）。</p></div>';
+  h+='<p class="hint">你墊的記支出、對方墊的記收入，墊款對象都寫對方，結清前一律計入。結帳先照結清提示手動記兩筆，再按結清整批切不計入，沒有 undo；切錯就重新匯入主檔。</p></div>';
   h+='<div class="section"><h2>設定</h2><p class="hint">年份、信用卡年初未出帳、銀行與投資期初、墊款對象、分類。存檔匯出的是單一 Markdown 主檔（setting＋data）。</p><button type="button" id="btnSettings" style="width:100%;padding:11px 0">開啟設定</button></div>';
   return h;
 }
@@ -522,7 +526,16 @@ function bindMain(){
   const as=$("#btnAdvSettle");
   if(as)as.onclick=()=>{const advs=unsettledAdvances(advanceSel.person,advanceSel.month);
     const total=advanceNet(advs);
-    if(!confirm("結清 "+advanceSel.person+" "+advanceSel.month+" 墊款 "+advs.length+" 筆、總額 "+fmt(total)+"？\n這批將切為不計入統計，沒有 undo。"))return;
+    const advOut=advs.filter(r=>r.recordType!=="收入").reduce((a,r)=>a+Number(r.amount||0),0);
+    const advIn=advs.filter(r=>r.recordType==="收入").reduce((a,r)=>a+Number(r.amount||0),0);
+    const lastDay=advanceSel.month+"-"+String(new Date(Number(advanceSel.month.slice(0,4)),Number(advanceSel.month.slice(5,7)),0).getDate()).padStart(2,"0");
+    const msg="結清 "+advanceSel.person+" "+advanceSel.month+" 墊款（"+advs.length+" 筆）\n"
+      +"你墊的 "+fmt(advOut)+"\n"+advanceSel.person+"墊的 "+fmt(advIn)+"\n淨額 "+fmt(total)+"（負數代表你多欠"+advanceSel.person+"）\n\n"
+      +"請先手動記兩筆，日期 "+lastDay+"：\n"
+      +"1. 支出／其他／"+advanceSel.person+"抵扣沖銷 "+fmt(advIn)+"，現金，不計入\n"
+      +"2. 孝親費結清（含孝親費，金額＝孝親費－淨額，請自行代入），實際口袋，計入；你要給"+advanceSel.person+"錢記支出／固定支出，"+advanceSel.person+"要給你錢記收入／其他。一半現金一半銀行就拆兩筆。\n\n"
+      +"記好了再按確定，這批將整批切為不計入統計，沒有 undo。";
+    if(!confirm(msg))return;
     const ids=new Set(advs.map(r=>r.id));
     records.forEach(r=>{if(ids.has(r.id))r.countInStats=false;});
     saveRecords();render();toast("已結清 "+advs.length+" 筆");};
