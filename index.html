@@ -61,7 +61,7 @@ textarea.json{font-family:ui-monospace,monospace;font-size:13px;min-height:110px
 <body>
 <header>
   <div class="toprow">
-    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.14</small></h1>
+    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.15</small></h1>
     <button id="btnMonth" type="button">月曆</button>
     <button id="btnImport" type="button">匯入</button>
     <button id="btnSave" type="button" class="primary savebtn">存檔</button>
@@ -563,9 +563,7 @@ function bindMain(){
       +"你墊的 "+fmt(advOut)+"\n"+advanceSel.person+"墊的 "+fmt(advIn)+"\n淨額 "+fmt(total)+"（負數代表你多欠"+advanceSel.person+"）\n\n"
       +"請先手動記兩筆，日期 "+lastDay+"：\n"
       +"1. 支出／其他／"+advanceSel.person+"抵扣沖銷 "+fmt(advIn)+"，現金，不計入\n"
-      +(advanceSel.person==="媽媽"
-        ?"2. 孝親費結清（例：含孝親費時，金額＝孝親費－淨額，請自行代入），實際口袋，計入；你要給媽媽錢記支出／固定支出，媽媽要給你錢記收入／其他。一半現金一半銀行就拆兩筆。\n\n"
-        :"2. 往來結清（金額依你們約定，例：淨額全額結清就記淨額），實際口袋，計入；你要給"+advanceSel.person+"錢記支出／其他，"+advanceSel.person+"要給你錢記收入／其他。一半現金一半銀行就拆兩筆。\n\n")
+      +"2. 往來結清（金額依你們約定，例：含孝親費時金額＝孝親費－淨額；淨額全額結清就記淨額），實際口袋，計入；你要給"+advanceSel.person+"錢記支出／其他，"+advanceSel.person+"要給你錢記收入／其他。一半現金一半銀行就拆兩筆。\n\n"
       +"記好了再按確定，這批將整批切為不計入統計，沒有 undo。";
     if(!confirm(msg))return;
     const ids=new Set(advs.map(r=>r.id));
