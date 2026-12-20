@@ -47,7 +47,7 @@ main{max-width:760px;margin:0 auto;padding:10px 12px calc(env(safe-area-inset-bo
 .kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:15px}
 .kv:last-child{border-bottom:0}.kv.subtotal{border-top:1.5px solid var(--line);border-bottom:0;font-weight:700;padding-top:9px;margin-top:2px}.kv.catrow span{padding-left:14px;color:var(--muted)}.stathead{font-weight:700;margin-top:12px}.kv b{white-space:nowrap}.diff{font-size:20px;font-weight:800}
 .diff.neg{color:var(--red)}.diff.pos{color:var(--green)}
-dialog{border:0;border-radius:16px;padding:16px;width:min(94vw,520px);max-height:88vh;overflow:auto}
+dialog{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--surface);color:var(--ink);width:min(94vw,520px);max-height:88vh;overflow:auto}
 dialog::backdrop{background:rgba(0,0,0,.4)}
 .monthgrid{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(6,52px);gap:4px;margin-top:10px}
 .mday{border:1px solid var(--line);border-radius:10px;padding:6px 2px;text-align:center;background:var(--surface);min-height:52px}
@@ -61,7 +61,7 @@ textarea.json{font-family:ui-monospace,monospace;font-size:13px;min-height:110px
 <body>
 <header>
   <div class="toprow">
-    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.13</small></h1>
+    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.14</small></h1>
     <button id="btnMonth" type="button">月曆</button>
     <button id="btnImport" type="button">匯入</button>
     <button id="btnSave" type="button" class="primary savebtn">存檔</button>
@@ -563,7 +563,9 @@ function bindMain(){
       +"你墊的 "+fmt(advOut)+"\n"+advanceSel.person+"墊的 "+fmt(advIn)+"\n淨額 "+fmt(total)+"（負數代表你多欠"+advanceSel.person+"）\n\n"
       +"請先手動記兩筆，日期 "+lastDay+"：\n"
       +"1. 支出／其他／"+advanceSel.person+"抵扣沖銷 "+fmt(advIn)+"，現金，不計入\n"
-      +"2. 孝親費結清（含孝親費，金額＝孝親費－淨額，請自行代入），實際口袋，計入；你要給"+advanceSel.person+"錢記支出／固定支出，"+advanceSel.person+"要給你錢記收入／其他。一半現金一半銀行就拆兩筆。\n\n"
+      +(advanceSel.person==="媽媽"
+        ?"2. 孝親費結清（例：含孝親費時，金額＝孝親費－淨額，請自行代入），實際口袋，計入；你要給媽媽錢記支出／固定支出，媽媽要給你錢記收入／其他。一半現金一半銀行就拆兩筆。\n\n"
+        :"2. 往來結清（金額依你們約定，例：淨額全額結清就記淨額），實際口袋，計入；你要給"+advanceSel.person+"錢記支出／其他，"+advanceSel.person+"要給你錢記收入／其他。一半現金一半銀行就拆兩筆。\n\n")
       +"記好了再按確定，這批將整批切為不計入統計，沒有 undo。";
     if(!confirm(msg))return;
     const ids=new Set(advs.map(r=>r.id));
