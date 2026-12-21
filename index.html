@@ -61,7 +61,7 @@ textarea.json{font-family:ui-monospace,monospace;font-size:13px;min-height:110px
 <body>
 <header>
   <div class="toprow">
-    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.17</small></h1>
+    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.18</small></h1>
     <button id="btnMonth" type="button">月曆</button>
     <button id="btnImport" type="button">匯入</button>
     <button id="btnSave" type="button" class="primary savebtn">存檔</button>
@@ -717,7 +717,7 @@ function applyImport(newConfig,newCash,newRecords,skipped,label){
 }
 function init(){
   applyTheme();
-  $("#btnSave").onclick=()=>{shareOrDownload("記帳_"+config.year+"_"+todayKey()+".md",buildMarkdown(),"text/markdown;charset=utf-8");toast(config.year+" 年主檔已匯出（Markdown）");};
+  $("#btnSave").onclick=()=>{shareOrDownload("記帳_"+config.year+"_"+todayKey()+"_"+String(new Date().getHours()).padStart(2,"0")+String(new Date().getMinutes()).padStart(2,"0")+".md",buildMarkdown(),"text/markdown;charset=utf-8");toast(config.year+" 年主檔已匯出（Markdown）");};
   $("#btnImport").onclick=()=>$("#fileImport").click();
   $("#fileImport").onchange=async e=>{
     const file=e.target.files[0];e.target.value="";if(!file)return;
