@@ -56,12 +56,25 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
 textarea.json{font-family:ui-monospace,monospace;font-size:13px;min-height:110px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);background:#22302a;color:var(--onaccent);padding:11px 18px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;max-width:92vw;text-align:center}
 .toast.show{opacity:1}
+.savebtn{position:relative}.savebtn.dirty{background:#d97706;border-color:#d97706}
+.savebtn.dirty::after{content:"";position:absolute;top:-4px;right:-4px;width:11px;height:11px;border-radius:50%;background:#ef4444;border:2px solid var(--surface)}
+.infobtn{border:0;background:transparent;padding:2px 4px;font-size:15px;color:var(--muted)}
+#remarkTab{position:fixed;right:0;bottom:calc(env(safe-area-inset-bottom) + 90px);z-index:30;border-radius:12px 0 0 12px;padding:14px 8px;writing-mode:vertical-rl;letter-spacing:3px;font-size:14px;background:var(--green2);opacity:.92}
+#remarkPage{position:fixed;inset:0;z-index:40;background:var(--bg);transform:translateX(100%);transition:transform .28s ease;display:flex;flex-direction:column}
+#remarkPage.open{transform:translateX(0)}
+#remarkPage .rhead{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;border-bottom:1px solid var(--line);background:var(--surface)}
+#remarkPage .rhead b{flex:1;font-size:17px}
+#remarkList{flex:1;overflow:auto;padding:12px}
+.rline{padding:9px 10px;border-bottom:1px dashed var(--line);font-size:15px;line-height:1.5;word-break:break-word}
+.rline small{color:var(--muted);display:block;font-size:12px}
+#remarkBar{display:flex;gap:8px;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);border-top:1px solid var(--line);background:var(--surface)}
+#remarkBar input{flex:1;min-width:0;font:inherit;font-size:16px;padding:11px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink)}
 </style>
 </head>
 <body>
 <header>
   <div class="toprow">
-    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.18</small></h1>
+    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.19</small><button id="btnAbout" type="button" class="infobtn" aria-label="關於">ⓘ</button></h1>
     <button id="btnMonth" type="button">月曆</button>
     <button id="btnImport" type="button">匯入</button>
     <button id="btnSave" type="button" class="primary savebtn">存檔</button>
@@ -82,6 +95,13 @@ textarea.json{font-family:ui-monospace,monospace;font-size:13px;min-height:110px
 <dialog id="monthDialog"></dialog>
 <dialog id="settingsDialog"></dialog>
 <dialog id="catDialog"></dialog>
+<button id="remarkTab" type="button">備註</button>
+<div id="remarkPage">
+  <div class="rhead"><button id="btnRemarkClose" type="button">‹ 返回</button><b>備註軌跡</b></div>
+  <div id="remarkList"></div>
+  <div id="remarkBar"><input id="remarkInput" type="text" placeholder="寫一句備註，例如差額原因"><button id="btnRemarkSend" type="button" class="primary">送出</button></div>
+</div>
+<dialog id="aboutDialog"></dialog>
 <div class="toast" id="toast"></div>
 <script>
 "use strict";
@@ -185,6 +205,8 @@ let config=loadConfig();
 let records=loadRecords();
 ensureRecordCategories();
 let cash=loadCash();
+let metaState=(()=>{try{return JSON.parse(store.getItem("ledger_meta"))||{};}catch(e){return{};}})();
+let remarkText=store.getItem("ledger_remark")||"";
 let selected=clampToYear(todayKey());
 let panel="expense";
 let editor=null;
@@ -208,7 +230,8 @@ function ensureRecordCategories(){
 function loadConfig(){try{const c=JSON.parse(store.getItem("ledger_config"));if(c&&c.expenseCategories)return normalizeConfig(c);}catch(e){}return normalizeConfig(null);}
 function loadRecords(){const out=[];for(let i=0;i<store.length;i++){const k=store.key(i);if(/^ledger_records_\d{4}$/.test(k)){try{out.push(...JSON.parse(store.getItem(k)||"[]"));}catch(e){}}}return out.map(r=>normalizeRecord(r,config));}
 function loadCash(){try{const c=JSON.parse(store.getItem("ledger_cash"));if(c&&typeof c.actual==="number")return c;}catch(e){}return{actual:0,baselineAt:new Date(0).toISOString(),draftActual:null};}
-function saveConfig(){store.setItem("ledger_config",JSON.stringify(config));}
+let suppressTouch=false;
+function saveConfig(){store.setItem("ledger_config",JSON.stringify(config));if(!suppressTouch)touchModified();}
 function applyTheme(){
   if(typeof document==="undefined"||!document.documentElement)return;
   const t=(config&&config.theme)||DEFAULT_THEME;
@@ -218,11 +241,20 @@ function applyTheme(){
   document.documentElement.style.colorScheme=lum>140?"light":"dark";
 }
 function saveCash(){store.setItem("ledger_cash",JSON.stringify(cash));}
+function saveMetaState(){store.setItem("ledger_meta",JSON.stringify(metaState));}
+function touchModified(){metaState.lastModified=new Date().toISOString();saveMetaState();updateSaveBtn();}
+function updateSaveBtn(){const b=typeof document!=="undefined"&&document.querySelector("#btnSave");if(!b)return;
+  const dirty=metaState.lastModified&&(!metaState.lastSaved||metaState.lastModified>metaState.lastSaved);
+  b.classList.toggle("dirty",!!dirty);}
+function fmtTime(iso){if(!iso)return"未知";const d=new Date(iso);if(isNaN(d))return"未知";
+  return dateKey(d)+" "+pad(d.getHours())+":"+pad(d.getMinutes());}
+function fingerprint(list){return{count:list.length,total:Math.round(list.reduce((a,r)=>a+(Number(r.amount)||0),0))};}
 function saveRecords(){
   const byYear={};records.forEach(r=>{const y=(r.date||todayKey()).slice(0,4);(byYear[y]=byYear[y]||[]).push(r);});
   const old=[];for(let i=0;i<store.length;i++){const k=store.key(i);if(/^ledger_records_\d{4}$/.test(k))old.push(k);}
   old.forEach(k=>store.removeItem(k));
   Object.entries(byYear).forEach(([y,rs])=>store.setItem("ledger_records_"+y,JSON.stringify(rs)));
+  if(!suppressTouch)touchModified();
 }
 function clampToYear(k){const y=String(config.year);if(k.startsWith(y))return k;return k<y?y+"-01-01":y+"-12-31";}
 function toast(msg){const t=$("#toast");if(!t)return;t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200);}
@@ -628,8 +660,12 @@ function recordsToCSV(list){
   return rows.join("\r\n")+"\r\n";
 }
 function buildMarkdown(){
-  const setting=JSON.stringify({config,cash},null,2);
-  return "\ufeff# 記帳 "+config.year+"\n\n# setting\n\n```json\n"+setting+"\n```\n\n# data\n\n```csv\n"+recordsToCSV(yearRecords())+"```\n";
+  const fp=fingerprint(yearRecords());
+  const meta={exportedAt:new Date().toISOString(),count:fp.count,total:fp.total};
+  const setting=JSON.stringify({config,cash,meta},null,2);
+  let out="\ufeff# 記帳 "+config.year+"\n\n# setting\n\n```json\n"+setting+"\n```\n\n# data\n\n```csv\n"+recordsToCSV(yearRecords())+"```\n";
+  if(remarkText.trim())out+="\n# remark\n\n"+remarkText.trim()+"\n";
+  return out;
 }
 function buildNextYearMarkdown(){
   const ny=config.year+1;
@@ -697,27 +733,42 @@ function parseMarkdownImport(text){
   if(!setting.config||!setting.config.expenseCategories)throw new Error("setting 裡沒有 config");
   const cfg=normalizeConfig(setting.config);
   const parsed=importCSVText(csvMatch[1],cfg);
-  return{config:cfg,cash:setting.cash||null,records:parsed.records,skipped:parsed.skipped};
+  const rm=s.match(/^#\s*remark\s*\n([\s\S]*)$/m);
+  return{config:cfg,cash:setting.cash||null,meta:setting.meta||null,remark:rm?rm[1].trim():"",records:parsed.records,skipped:parsed.skipped};
 }
-function applyImport(newConfig,newCash,newRecords,skipped,label){
+function applyImport(newConfig,newCash,newRecords,skipped,label,extra){
   const y=String(newConfig?newConfig.year:config.year);
   const inYear=newRecords.filter(r=>r.date.startsWith(y));
   const outYear=newRecords.length-inYear.length;
   if(newRecords.length&&!inYear.length)throw new Error("檔案裡沒有 "+y+" 年的紀錄");
   const current=records.filter(r=>r.date.startsWith(y)).length;
+  let warn="";
+  const fm=extra&&extra.meta;
+  if(fm&&fm.exportedAt&&metaState.lastModified&&current>0&&fm.exportedAt<metaState.lastModified)
+    warn+="\n\n⚠️ 這個檔案是 "+fmtTime(fm.exportedAt)+" 匯出的，比你手機最後異動 "+fmtTime(metaState.lastModified)+" 還舊，匯入會蓋掉之後的變更。";
+  if(fm&&(fm.count!==undefined||fm.total!==undefined)){
+    const fp=fingerprint(inYear);
+    if(fp.count!==fm.count||fp.total!==fm.total)
+      warn+="\n\n⚠️ 校驗對不上：檔案標示 "+fm.count+" 筆／總額 "+fmt(fm.total)+"，實際讀到 "+fp.count+" 筆／總額 "+fmt(fp.total)+"，檔案可能被手改過。";
+  }
   const msg="匯入"+label+"將"+(newConfig?"取代設定與現金基準，並":"")+"取代 "+y+" 年目前 "+current+" 筆紀錄，換成檔案裡 "+inYear.length+" 筆"
-    +(outYear?"（其他年度 "+outYear+" 筆不匯入）":"")+(skipped?"（跳過 "+skipped+" 列錯誤）":"")+"。確定嗎？";
+    +(outYear?"（其他年度 "+outYear+" 筆不匯入）":"")+(skipped?"（跳過 "+skipped+" 列錯誤）":"")+"。確定嗎？"+warn;
   if(!confirm(msg))return false;
+  suppressTouch=true;
   if(newConfig){config=newConfig;saveConfig();applyTheme();}
   if(newCash&&typeof newCash.actual==="number"){cash=newCash;saveCash();}
   records=records.filter(r=>!r.date.startsWith(y)).concat(inYear);saveRecords();ensureRecordCategories();
+  if(extra&&extra.remark!==undefined){remarkText=extra.remark;store.setItem("ledger_remark",remarkText);}
+  suppressTouch=false;
+  if(fm&&fm.exportedAt){metaState.lastSaved=fm.exportedAt;metaState.lastModified=fm.exportedAt;saveMetaState();}
+  updateSaveBtn();
   selected=clampToYear(selected);advanceSel={person:config.advancePersons[0]||"",month:selected.slice(0,7)};
   editor=null;repayEdit=null;render();toast(y+" 年匯入完成，共 "+inYear.length+" 筆");
   return true;
 }
 function init(){
   applyTheme();
-  $("#btnSave").onclick=()=>{shareOrDownload("記帳_"+config.year+"_"+todayKey()+"_"+String(new Date().getHours()).padStart(2,"0")+String(new Date().getMinutes()).padStart(2,"0")+".md",buildMarkdown(),"text/markdown;charset=utf-8");toast(config.year+" 年主檔已匯出（Markdown）");};
+  $("#btnSave").onclick=()=>{metaState.lastSaved=new Date().toISOString();saveMetaState();updateSaveBtn();shareOrDownload("記帳_"+config.year+"_"+todayKey()+"_"+String(new Date().getHours()).padStart(2,"0")+String(new Date().getMinutes()).padStart(2,"0")+".md",buildMarkdown(),"text/markdown;charset=utf-8");toast(config.year+" 年主檔已匯出（Markdown）");};
   $("#btnImport").onclick=()=>$("#fileImport").click();
   $("#fileImport").onchange=async e=>{
     const file=e.target.files[0];e.target.value="";if(!file)return;
@@ -725,7 +776,7 @@ function init(){
       const text=await file.text();const trimmed=text.replace(/^\ufeff/,"").trimStart();
       if(/```json/.test(text)&&/```csv/.test(text)){
         const p=parseMarkdownImport(text);
-        applyImport(p.config,p.cash,p.records,p.skipped," Markdown 主檔");
+        applyImport(p.config,p.cash,p.records,p.skipped," Markdown 主檔",{meta:p.meta,remark:p.remark});
       }else if(trimmed.startsWith("{")){
         const data=JSON.parse(trimmed);
         if(!data.config||!data.config.expenseCategories)throw new Error("不是記帳設定 JSON");
@@ -754,6 +805,36 @@ function init(){
   if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){
     navigator.serviceWorker.register("sw.js").catch(()=>{});
   }
+  const renderRemark=()=>{
+    const lines=remarkText.split("\n").map(x=>x.trim()).filter(Boolean);
+    $("#remarkList").innerHTML=lines.length?[...lines].reverse().map(l=>{
+      const m=l.match(/^-\s*(\d{4}-\d{2}-\d{2})\s+(.*)$/);
+      return '<div class="rline">'+(m?'<small>'+esc(m[1])+'</small>'+esc(m[2]):esc(l.replace(/^-\s*/,"")))+'</div>';
+    }).join(""):'<p class="hint">還沒有備註。寫一句交代差額原因、結清狀態，給未來的自己看。</p>';
+  };
+  $("#remarkTab").onclick=()=>{renderRemark();$("#remarkPage").classList.add("open");};
+  $("#btnRemarkClose").onclick=()=>$("#remarkPage").classList.remove("open");
+  const sendRemark=()=>{
+    const v=$("#remarkInput").value.trim();if(!v)return;
+    remarkText=(remarkText.trim()?remarkText.trim()+"\n":"")+"- "+todayKey()+" "+v;
+    store.setItem("ledger_remark",remarkText);$("#remarkInput").value="";
+    touchModified();renderRemark();$("#remarkList").scrollTop=0;
+  };
+  $("#btnRemarkSend").onclick=sendRemark;
+  $("#remarkInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendRemark();});
+  $("#btnAbout").onclick=()=>{
+    const md=buildMarkdown();const kb=Math.max(1,Math.round(new Blob([md]).size/1024));
+    $("#aboutDialog").innerHTML='<h2 style="margin:0 0 10px">翰斯記帳 v2.19</h2>'
+      +'<div class="kv"><span>帳本年份</span><b>'+config.year+'</b></div>'
+      +'<div class="kv"><span>上次存檔</span><b>'+fmtTime(metaState.lastSaved)+'</b></div>'
+      +'<div class="kv"><span>上次異動</span><b>'+fmtTime(metaState.lastModified)+'</b></div>'
+      +'<div class="kv"><span>今年紀錄</span><b>'+yearRecords().length+' 筆</b></div>'
+      +'<div class="kv"><span>主檔大小</span><b>約 '+kb+' KB</b></div>'
+      +'<p class="hint" style="margin-top:12px">開發者：翰斯 × 阿毛<br>程式碼以 MIT 授權釋出；帳本資料屬於使用者，開放格式，隨時帶走。</p>'
+      +'<div class="row" style="display:flex;margin-top:12px"><button type="button" class="primary" style="flex:1" onclick="document.querySelector(\'#aboutDialog\').close()">關閉</button></div>';
+    $("#aboutDialog").showModal();
+  };
+  updateSaveBtn();
   render();
 }
 if(typeof document!=="undefined"&&document.querySelector&&document.querySelector("#main"))init();
