@@ -45,7 +45,7 @@ main{max-width:760px;margin:0 auto;padding:10px 12px calc(env(safe-area-inset-bo
 .section{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .section h2{margin:0 0 10px;font-size:17px}.section h2.sub{margin:16px 0 10px}.section label{display:block;font-size:13px;color:var(--muted);margin:8px 0 3px}
 .kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:15px}
-.kv:last-child{border-bottom:0}.kv.subtotal{border-top:1.5px solid var(--line);border-bottom:0;font-weight:700;padding-top:9px;margin-top:2px}.kv.catrow span{padding-left:14px;color:var(--muted)}.stathead{font-weight:700;margin-top:12px}.editorhead{display:flex;justify-content:space-between;align-items:center;font-weight:700}.gearbtn{padding:4px 10px;font-size:18px;line-height:1}.pickrow.sel{background:var(--green);color:var(--onaccent)}.kv b{white-space:nowrap}.diff{font-size:20px;font-weight:800}
+.kv:last-child{border-bottom:0}.kv.subtotal{border-top:1.5px solid var(--line);border-bottom:0;font-weight:700;padding-top:9px;margin-top:2px}.kv.catrow span{padding-left:14px;color:var(--muted)}.stathead{font-weight:700;margin-top:12px}.editorhead{display:flex;justify-content:space-between;align-items:center;font-weight:700}.gearbtn{padding:6px 10px;font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center}.gearbtn svg{width:18px;height:18px}.editorbtns{display:flex;gap:8px}.pickrow.sel{background:var(--green);color:var(--onaccent)}.kv b{white-space:nowrap}.diff{font-size:20px;font-weight:800}
 .diff.neg{color:var(--red)}.diff.pos{color:var(--green)}
 dialog{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--surface);color:var(--ink);width:min(94vw,520px);max-height:88vh;overflow:auto}
 dialog::backdrop{background:rgba(0,0,0,.4)}
@@ -74,7 +74,7 @@ textarea.json{font-family:ui-monospace,monospace;font-size:13px;min-height:110px
 <body>
 <header>
   <div class="toprow">
-    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.22</small><button id="btnAbout" type="button" class="infobtn" aria-label="關於">ⓘ</button></h1>
+    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.23</small><button id="btnAbout" type="button" class="infobtn" aria-label="關於">ⓘ</button></h1>
     <button id="btnMonth" type="button">月曆</button>
     <button id="btnImport" type="button">匯入</button>
     <button id="btnSave" type="button" class="primary savebtn">存檔</button>
@@ -350,7 +350,7 @@ function editorHTML(kind,cat,sub,rec){
   const fund=d.fund!==undefined?d.fund:(rec?r.fundSource:"現金");
   const count=d.count!==undefined?d.count:(rec?r.countInStats:!isAutoNoCount(kind==="expense"?"支出":"收入",curCat,curSub,config));
   let h='<div class="editor" id="editorBox">';
-  h+='<div class="editorhead"><span>'+esc(kind==="expense"?(curCat+(curSub?"／"+curSub:"")):curCat)+'</span><button type="button" class="gearbtn" id="btnCatGear" aria-label="換分類" title="換分類">⚙</button><button type="button" class="gearbtn" id="btnCancelEdit" aria-label="取消" title="取消">✕</button></div>';
+  h+='<div class="editorhead"><span>'+esc(kind==="expense"?(curCat+(curSub?"／"+curSub:"")):curCat)+'</span><span class="editorbtns"><button type="button" class="gearbtn" id="btnCatGear" aria-label="換分類" title="換分類"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button type="button" class="gearbtn" id="btnCancelEdit" aria-label="取消" title="取消"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span></div>';
   h+='<label>金額（可打 120+80，退款打負數）</label><div class="amtrow"><input id="fAmount" inputmode="decimal" placeholder="0" value="'+esc(d.amount!==undefined?d.amount:(rec?r.amount:""))+'"><button type="button" class="opbtn" data-op="+">＋</button><button type="button" class="opbtn" data-op="-">－</button></div>';
   h+='<label>品項（可不填，空值用'+esc(curSub||curCat)+'）</label><input id="fName" value="'+esc(d.name!==undefined?d.name:(rec?r.name:""))+'" placeholder="'+esc(curSub||curCat)+'">';
   h+='<label>資金來源</label><select id="fFund">'+fundOptions(fund)+'</select>';
@@ -842,7 +842,7 @@ function init(){
   $("#remarkInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendRemark();});
   $("#btnAbout").onclick=()=>{
     const md=buildMarkdown();const kb=Math.max(1,Math.round(new Blob([md]).size/1024));
-    $("#aboutDialog").innerHTML='<h2 style="margin:0 0 10px">翰斯記帳 v2.22</h2>'
+    $("#aboutDialog").innerHTML='<h2 style="margin:0 0 10px">翰斯記帳 v2.23</h2>'
       +'<div class="kv"><span>帳本年份</span><b>'+config.year+'</b></div>'
       +'<div class="kv"><span>上次存檔</span><b>'+fmtTime(metaState.lastSaved)+'</b></div>'
       +'<div class="kv"><span>上次異動</span><b>'+fmtTime(metaState.lastModified)+'</b></div>'
