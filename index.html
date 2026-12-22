@@ -32,7 +32,7 @@ main{max-width:760px;margin:0 auto;padding:10px 12px calc(env(safe-area-inset-bo
 .cathead{width:100%;display:flex;justify-content:space-between;align-items:center;border:0;border-radius:0;padding:13px 14px;font-size:17px;font-weight:700;background:var(--surface);text-align:left}
 .cathead .sum{font-size:14px;color:var(--green);font-weight:700}
 .subrow{width:100%;display:flex;justify-content:space-between;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 14px 12px 22px;font-size:16px;background:var(--surface);text-align:left}
-.subrow .sum{color:var(--muted);font-size:14px}
+.subrow .sum{color:var(--muted);font-size:14px}.subwrap{display:flex;align-items:stretch;border-top:1px solid var(--line);background:var(--surface)}.subwrap .subrow{flex:1;border-top:0;width:auto}.addbtn{width:64px;flex:none;border:0;border-left:1px solid var(--line);border-radius:0;background:var(--surface);font-size:24px;line-height:1;color:var(--green)}
 .rec{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-top:1px dashed var(--line);border-radius:0;padding:9px 14px 9px 34px;background:var(--bg);text-align:left;font-size:15px}
 .rec small{color:var(--muted);display:block;font-size:12px}.rec .amt{font-weight:700;white-space:nowrap}
 .editor{background:var(--green2);border-top:1px solid var(--line);padding:12px 14px}
@@ -74,7 +74,7 @@ textarea.json{font-family:ui-monospace,monospace;font-size:13px;min-height:110px
 <body>
 <header>
   <div class="toprow">
-    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.26</small><button id="btnAbout" type="button" class="infobtn" aria-label="關於">ⓘ</button></h1>
+    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.27</small><button id="btnAbout" type="button" class="infobtn" aria-label="關於">ⓘ</button></h1>
     <button id="btnMonth" type="button">月曆</button>
     <button id="btnImport" type="button">匯入</button>
     <button id="btnSave" type="button" class="primary savebtn">存檔</button>
@@ -404,7 +404,7 @@ function renderExpense(){
     h+='<div class="cat"><button type="button" class="cathead" data-cat="'+esc(cat)+'"><span>'+(open?"▾ ":"▸ ")+esc(cat)+'</span><span class="sum">'+(sum?fmt(sum):"")+'</span></button>';
     if(open)for(const sub of subs){
       const rs=catRecs.filter(r=>r.subcategory===sub);const ssum=rs.filter(r=>r.countInStats).reduce((a,r)=>a+Number(r.amount||0),0);
-      h+='<button type="button" class="subrow" data-sub="'+esc(cat)+"|"+esc(sub)+'"><span>'+esc(sub)+'</span><span class="sum">'+(ssum?fmt(ssum)+"　＋":"＋")+'</span></button>';
+      h+='<div class="subwrap"><div class="subrow"><span>'+esc(sub)+'</span><span class="sum">'+(ssum?fmt(ssum):"")+'</span></div><button type="button" class="addbtn" data-sub="'+esc(cat)+"|"+esc(sub)+'" aria-label="新增">＋</button></div>';
       rs.forEach(r=>{h+=recLine(r);if(editor&&editor.recordId===r.id)h+=editorHTML("expense",cat,sub,r);});
       if(editor&&editor.kind==="expense"&&!editor.recordId&&editor.category===cat&&editor.subcategory===sub)h+=editorHTML("expense",cat,sub,null);
     }
@@ -417,7 +417,7 @@ function renderIncome(){
   for(const cat of config.incomeCategories){
     const rs=day.filter(r=>r.recordType==="收入"&&r.category===cat);
     const sum=rs.filter(r=>r.countInStats).reduce((a,r)=>a+Number(r.amount||0),0);
-    h+='<div class="cat"><button type="button" class="subrow" style="border-top:0;font-size:17px;font-weight:700" data-inc="'+esc(cat)+'"><span>'+esc(cat)+'</span><span class="sum">'+(sum?fmt(sum)+"　＋":"＋")+'</span></button>';
+    h+='<div class="cat"><div class="subwrap" style="border-top:0"><div class="subrow" style="border-top:0;font-size:17px;font-weight:700"><span>'+esc(cat)+'</span><span class="sum">'+(sum?fmt(sum):"")+'</span></div><button type="button" class="addbtn" data-inc="'+esc(cat)+'" aria-label="新增">＋</button></div>';
     rs.forEach(r=>{h+=recLine(r);if(editor&&editor.recordId===r.id)h+=editorHTML("income",cat,"",r);});
     if(editor&&editor.kind==="income"&&!editor.recordId&&editor.category===cat)h+=editorHTML("income",cat,"",null);
     h+='</div>';
@@ -841,7 +841,7 @@ function init(){
   $("#remarkInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendRemark();});
   $("#btnAbout").onclick=()=>{
     const md=buildMarkdown();const kb=Math.max(1,Math.round(new Blob([md]).size/1024));
-    $("#aboutDialog").innerHTML='<h2 style="margin:0 0 10px">翰斯記帳 v2.26</h2>'
+    $("#aboutDialog").innerHTML='<h2 style="margin:0 0 10px">翰斯記帳 v2.27</h2>'
       +'<div class="kv"><span>帳本年份</span><b>'+config.year+'</b></div>'
       +'<div class="kv"><span>上次存檔</span><b>'+fmtTime(metaState.lastSaved)+'</b></div>'
       +'<div class="kv"><span>上次異動</span><b>'+fmtTime(metaState.lastModified)+'</b></div>'
