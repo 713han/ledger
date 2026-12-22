@@ -74,7 +74,7 @@ textarea.json{font-family:ui-monospace,monospace;font-size:13px;min-height:110px
 <body>
 <header>
   <div class="toprow">
-    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.23</small><button id="btnAbout" type="button" class="infobtn" aria-label="關於">ⓘ</button></h1>
+    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.24</small><button id="btnAbout" type="button" class="infobtn" aria-label="關於">ⓘ</button></h1>
     <button id="btnMonth" type="button">月曆</button>
     <button id="btnImport" type="button">匯入</button>
     <button id="btnSave" type="button" class="primary savebtn">存檔</button>
@@ -317,7 +317,7 @@ function renderWeek(){
     const outYear=!k.startsWith(String(config.year));
     h+='<button type="button" class="day'+(k===selected?" sel":"")+(k===todayKey()?" today":"")+'" data-date="'+k+'"'+(outYear?" disabled":"")+'><small>週'+names[i]+'</small><b>'+d.getDate()+'</b><span class="amt">'+(amt?fmt(amt):"")+'</span></button>';}
   $("#weekStrip").innerHTML=h;
-  let swipeX=null,swipeY=null;
+  if(!window.__swipeBound){window.__swipeBound=true;let swipeX=null,swipeY=null;
   $("#main").addEventListener("touchstart",e=>{swipeX=e.touches[0].clientX;swipeY=e.touches[0].clientY;},{passive:true});
   $("#main").addEventListener("touchend",e=>{if(swipeX===null)return;
     const dx=e.changedTouches[0].clientX-swipeX,dy=e.changedTouches[0].clientY-swipeY;swipeX=swipeY=null;
@@ -325,7 +325,7 @@ function renderWeek(){
     if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5)return;
     const d=parseDate(selected);d.setDate(d.getDate()+(dx<0?1:-1));const k=dateKey(d);
     if(!k.startsWith(String(config.year))){toast("年份綁定 "+config.year+" 年，不超出");return;}
-    selected=k;render();},{passive:true});
+    selected=k;render();},{passive:true});}
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("sel",b.dataset.panel===panel));
 }
 function recLine(r){
@@ -806,11 +806,7 @@ function init(){
   $("#prevWeek").onclick=()=>moveWeek(-7);
   $("#nextWeek").onclick=()=>moveWeek(7);
   $("#weekStrip").addEventListener("click",e=>{const b=e.target.closest("[data-date]");if(b&&!b.disabled){selected=b.dataset.date;editor=null;render();}});
-  let touchX=null;
-  $("#weekStrip").addEventListener("touchstart",e=>{touchX=e.touches[0].clientX;},{passive:true});
-  $("#weekStrip").addEventListener("touchend",e=>{if(touchX===null)return;const dx=e.changedTouches[0].clientX-touchX;touchX=null;
-    if(Math.abs(dx)<45)return;moveWeek(dx<0?7:-7);},{passive:true});
-  let swipeX=null,swipeY=null;
+  if(!window.__swipeBound){window.__swipeBound=true;let swipeX=null,swipeY=null;
   $("#main").addEventListener("touchstart",e=>{swipeX=e.touches[0].clientX;swipeY=e.touches[0].clientY;},{passive:true});
   $("#main").addEventListener("touchend",e=>{if(swipeX===null)return;
     const dx=e.changedTouches[0].clientX-swipeX,dy=e.changedTouches[0].clientY-swipeY;swipeX=swipeY=null;
@@ -818,7 +814,7 @@ function init(){
     if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5)return;
     const d=parseDate(selected);d.setDate(d.getDate()+(dx<0?1:-1));const k=dateKey(d);
     if(!k.startsWith(String(config.year))){toast("年份綁定 "+config.year+" 年，不超出");return;}
-    selected=k;render();},{passive:true});
+    selected=k;render();},{passive:true});}
   document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{panel=b.dataset.panel;editor=null;render();window.scrollTo(0,0);});
   if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){
     navigator.serviceWorker.register("sw.js").catch(()=>{});
@@ -842,7 +838,7 @@ function init(){
   $("#remarkInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendRemark();});
   $("#btnAbout").onclick=()=>{
     const md=buildMarkdown();const kb=Math.max(1,Math.round(new Blob([md]).size/1024));
-    $("#aboutDialog").innerHTML='<h2 style="margin:0 0 10px">翰斯記帳 v2.23</h2>'
+    $("#aboutDialog").innerHTML='<h2 style="margin:0 0 10px">翰斯記帳 v2.24</h2>'
       +'<div class="kv"><span>帳本年份</span><b>'+config.year+'</b></div>'
       +'<div class="kv"><span>上次存檔</span><b>'+fmtTime(metaState.lastSaved)+'</b></div>'
       +'<div class="kv"><span>上次異動</span><b>'+fmtTime(metaState.lastModified)+'</b></div>'
