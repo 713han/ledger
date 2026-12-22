@@ -56,8 +56,8 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
 textarea.json{font-family:ui-monospace,monospace;font-size:13px;min-height:110px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);background:#22302a;color:var(--onaccent);padding:11px 18px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;max-width:92vw;text-align:center}
 .toast.show{opacity:1}
-.savebtn{position:relative}.savebtn.dirty{background:#d97706;border-color:#d97706}
-.savebtn.dirty::after{content:"";position:absolute;top:-4px;right:-4px;width:11px;height:11px;border-radius:50%;background:#ef4444;border:2px solid var(--surface)}
+.savebtn{position:relative}.savebtn.dirty{background:var(--warn,#d97706);border-color:var(--warn,#d97706)}
+.savebtn.dirty::after{content:"";position:absolute;top:-4px;right:-4px;width:11px;height:11px;border-radius:50%;background:var(--red);border:2px solid var(--surface)}
 .infobtn{border:0;background:transparent;padding:2px 4px;font-size:15px;color:var(--muted)}
 #remarkTab{position:fixed;right:0;bottom:calc(env(safe-area-inset-bottom) + 90px);z-index:30;border-radius:12px 0 0 12px;padding:14px 8px;writing-mode:vertical-rl;letter-spacing:3px;font-size:14px;background:var(--green2);opacity:.92}
 #remarkPage{position:fixed;inset:0;z-index:40;background:var(--bg);transform:translateX(100%);transition:transform .28s ease;display:flex;flex-direction:column}
@@ -74,7 +74,7 @@ textarea.json{font-family:ui-monospace,monospace;font-size:13px;min-height:110px
 <body>
 <header>
   <div class="toprow">
-    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.20</small><button id="btnAbout" type="button" class="infobtn" aria-label="關於">ⓘ</button></h1>
+    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.21</small><button id="btnAbout" type="button" class="infobtn" aria-label="關於">ⓘ</button></h1>
     <button id="btnMonth" type="button">月曆</button>
     <button id="btnImport" type="button">匯入</button>
     <button id="btnSave" type="button" class="primary savebtn">存檔</button>
@@ -115,8 +115,8 @@ const todayKey=()=>dateKey(new Date());
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const store=(typeof localStorage!=="undefined")?localStorage:(()=>{const m={};return{get length(){return Object.keys(m).length;},key:i=>Object.keys(m)[i]??null,getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=String(v);},removeItem:k=>{delete m[k];}};})();
 const CSV_FIELDS=["id","date","recordType","category","subcategory","name","amount","fundSource","countInStats","advanceFor","repayCardId","paymentMethod","note","source","createdAt","creditCardId","bankAccountId"];
-const DEFAULT_THEME={accent:"#2563eb",accentSoft:"#1e2a3d",text:"#f2f5f9",muted:"#9aa7b5",line:"#2a3442",danger:"#f28b82",background:"#0b0e13",surface:"#151b24",onAccent:"#ffffff"}; // 阿毛專屬色：黑底白字、藍底白字
-const THEME_VARS={accent:"--green",accentSoft:"--green2",text:"--ink",muted:"--muted",line:"--line",danger:"--red",background:"--bg",surface:"--surface",onAccent:"--onaccent"};
+const DEFAULT_THEME={accent:"#2563eb",accentSoft:"#1e2a3d",text:"#f2f5f9",muted:"#9aa7b5",line:"#2a3442",danger:"#f28b82",warning:"#d97706",background:"#0b0e13",surface:"#151b24",onAccent:"#ffffff"}; // 阿毛專屬色：黑底白字、藍底白字
+const THEME_VARS={accent:"--green",accentSoft:"--green2",text:"--ink",muted:"--muted",line:"--line",danger:"--red",warning:"--warn",background:"--bg",surface:"--surface",onAccent:"--onaccent"};
 const DEFAULT_AUTO_NO_COUNT=["支出:轉帳","支出:信用卡繳款","支出:投資","支出:特殊/借貸支出","收入:轉入","收入:投資","收入:借貸收入"];
 const DEFAULT_CONFIG={
   version:2,
@@ -124,10 +124,10 @@ const DEFAULT_CONFIG={
   expenseCategories:{"飲食費用":["早餐","午餐","晚餐","下午茶","宵夜","點心","飲料","零食"],"生活":["民生必須品","家具","家電","醫療","日用雜費"],"交通費用":["自用車","大眾運輸","過路、停車費","其他"],"治裝費":["美容、美髮","衣物","其他"],"娛樂費":["展覽","出版品","住宿","入場卷"],"其他費用":["電子產品","郵寄、運費","閱讀","課程、進修"],"固定支出":["保險","水電","電信費","車貸","稅金"],"轉帳":["轉出","提款"],"投資":["買進","賣出","投資損益"],"特殊":["婚喪喜慶","借貸支出","墊款","零用錢","非預定支出","退換貨"]},
   incomeCategories:["薪資","借貸收入","中獎","拍賣","轉入","投資","其他"],
   autoNoCount:[...DEFAULT_AUTO_NO_COUNT],
-  creditCards:[{id:"sinopac",name:"永豐",openingOwed:0},{id:"cathay",name:"國泰",openingOwed:0},{id:"ubear",name:"玉山 UBear",openingOwed:0}],
+  creditCards:[{id:"card1",name:"信用卡",openingOwed:0}],
   bankAccounts:[{id:"bank1",name:"銀行帳戶",openingBalance:0}],
-  investmentAccounts:[{id:"stock",name:"股票",openingBalance:0},{id:"gold",name:"黃金",openingBalance:0}],
-  advancePersons:["媽媽"],
+  investmentAccounts:[{id:"invest1",name:"投資帳戶",openingBalance:0}],
+  advancePersons:["家人"],
   cashOpening:0,
   theme:{...DEFAULT_THEME},
   paymentMethods:["Linepay(信用卡)","Linepay(銀行帳戶)","街口(信用卡)","悠遊付(銀行帳戶)"]
@@ -146,7 +146,7 @@ function normalizeConfig(c){
   cfg.bankAccounts=(cfg.bankAccounts||[]).map(x=>({id:String(x.id),name:String(x.name||x.id),openingBalance:Number(x.openingBalance)||0}));
   if(!Array.isArray(cfg.investmentAccounts))cfg.investmentAccounts=structuredClone(DEFAULT_CONFIG.investmentAccounts);
   cfg.investmentAccounts=cfg.investmentAccounts.map(x=>({id:String(x.id),name:String(x.name||x.id),openingBalance:Number(x.openingBalance)||0}));
-  if(!Array.isArray(cfg.advancePersons))cfg.advancePersons=["媽媽"];
+  if(!Array.isArray(cfg.advancePersons))cfg.advancePersons=["家人"];
   cfg.cashOpening=Number(cfg.cashOpening)||0;
   if(!Array.isArray(cfg.paymentMethods))cfg.paymentMethods=[...DEFAULT_CONFIG.paymentMethods];
   const theme={...DEFAULT_THEME};
@@ -211,7 +211,7 @@ let selected=clampToYear(todayKey());
 let panel="expense";
 let editor=null;
 let repayEdit=null;
-let advanceSel={person:(config.advancePersons[0]||"媽媽"),month:selected.slice(0,7)};
+let advanceSel={person:(config.advancePersons[0]||""),month:selected.slice(0,7)};
 let openCats={};
 function ensureRecordCategories(){
   // 分類改名/刪除後，舊紀錄的分類自動加回分類樹，避免變隱形帳
@@ -635,7 +635,7 @@ function bindMain(){
       +"你墊的 "+fmt(advOut)+"\n"+advanceSel.person+"墊的 "+fmt(advIn)+"\n淨額 "+fmt(total)+"（負數代表你多欠"+advanceSel.person+"）\n\n"
       +"請先手動記兩筆，日期 "+lastDay+"：\n"
       +"1. 支出／其他／"+advanceSel.person+"抵扣沖銷 "+fmt(advIn)+"，現金，不計入\n"
-      +"2. 往來結清（金額依你們約定，例：含孝親費時金額＝孝親費－淨額；淨額全額結清就記淨額），實際口袋，計入；你要給"+advanceSel.person+"錢記支出／其他，"+advanceSel.person+"要給你錢記收入／其他。一半現金一半銀行就拆兩筆。\n\n"
+      +"2. 往來結清（金額依你們約定，例：含約定固定金額時金額＝固定金額－淨額；淨額全額結清就記淨額），實際口袋，計入；你要給"+advanceSel.person+"錢記支出／其他，"+advanceSel.person+"要給你錢記收入／其他。一半現金一半銀行就拆兩筆。\n\n"
       +"記好了再按確定，這批將整批切為不計入統計，沒有 undo。";
     if(!confirm(msg))return;
     const ids=new Set(advs.map(r=>r.id));
@@ -688,9 +688,9 @@ function buildNextYearMarkdown(){
 }
 async function shareOrDownload(filename,content,type){
   const file=new File([content],filename,{type});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:filename});return;}catch(e){if(e.name==="AbortError")return;}}
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:filename});return true;}catch(e){if(e.name==="AbortError")return false;}}
   const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=filename;document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true;
 }
 function parseCSV(text){
   const rows=[];let row=[],cell="",inQ=false;const s=text.replace(/^\ufeff/,"");
@@ -768,7 +768,7 @@ function applyImport(newConfig,newCash,newRecords,skipped,label,extra){
 }
 function init(){
   applyTheme();
-  $("#btnSave").onclick=()=>{metaState.lastSaved=new Date().toISOString();saveMetaState();updateSaveBtn();shareOrDownload("記帳_"+config.year+"_"+todayKey()+"_"+String(new Date().getHours()).padStart(2,"0")+String(new Date().getMinutes()).padStart(2,"0")+".md",buildMarkdown(),"text/markdown;charset=utf-8");toast(config.year+" 年主檔已匯出（Markdown）");};
+  $("#btnSave").onclick=async()=>{const ok=await shareOrDownload("記帳_"+config.year+"_"+todayKey()+"_"+String(new Date().getHours()).padStart(2,"0")+String(new Date().getMinutes()).padStart(2,"0")+".md",buildMarkdown(),"text/markdown;charset=utf-8");if(ok){metaState.lastSaved=new Date().toISOString();saveMetaState();updateSaveBtn();toast(config.year+" 年主檔已匯出（Markdown）");}else toast("已取消存檔，未存檔提醒保留");};
   $("#btnImport").onclick=()=>$("#fileImport").click();
   $("#fileImport").onchange=async e=>{
     const file=e.target.files[0];e.target.value="";if(!file)return;
@@ -824,7 +824,7 @@ function init(){
   $("#remarkInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendRemark();});
   $("#btnAbout").onclick=()=>{
     const md=buildMarkdown();const kb=Math.max(1,Math.round(new Blob([md]).size/1024));
-    $("#aboutDialog").innerHTML='<h2 style="margin:0 0 10px">翰斯記帳 v2.20</h2>'
+    $("#aboutDialog").innerHTML='<h2 style="margin:0 0 10px">翰斯記帳 v2.21</h2>'
       +'<div class="kv"><span>帳本年份</span><b>'+config.year+'</b></div>'
       +'<div class="kv"><span>上次存檔</span><b>'+fmtTime(metaState.lastSaved)+'</b></div>'
       +'<div class="kv"><span>上次異動</span><b>'+fmtTime(metaState.lastModified)+'</b></div>'

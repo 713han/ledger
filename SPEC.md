@@ -107,7 +107,7 @@ id,date,recordType,category,subcategory,name,amount,fundSource,countInStats,adva
 - 編輯器：金額支援加減運算式（＋／－ 按鈕輔助數字鍵盤）、口袋下拉、付款方式、墊款對象、計入統計開關、備註；齒輪按鈕開分類選擇器改既有紀錄分類（兩層樹，收入一層）。
 - 存檔按鈕顯眼，未存檔時橘底紅點提醒；標題旁 ⓘ 開關於對話框（版本、存檔／異動時間、資料概覽、授權）。
 - 右下角小頁籤拉出備註軌跡滿版頁，底部輸入、最新在上。打開時鎖主頁面捲動。
-- 主題色在設定 JSON，九個語意色（accent、accentSoft、text、muted、line、danger、background、surface、onAccent），匯入主檔即換主題；color-scheme 依背景亮度自動切換，讓 iOS 原生控制項顏色正確。
+- 主題色在設定 JSON，十個語意色（accent、accentSoft、text、muted、line、danger、warning、background、surface、onAccent）；藍是主要動作、橘（warning）是未存檔提醒、紅（danger）是刪除，匯入主檔即換主題；color-scheme 依背景亮度自動切換，讓 iOS 原生控制項顏色正確。
 - iOS 防自動填寫聯絡人：輸入欄位 autocomplete 等屬性全關。雙擊縮放鎖定。
 
 ## 技術形狀
