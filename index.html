@@ -74,7 +74,7 @@ textarea.json{font-family:ui-monospace,monospace;font-size:13px;min-height:110px
 <body>
 <header>
   <div class="toprow">
-    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.28</small><button id="btnAbout" type="button" class="infobtn" aria-label="關於">ⓘ</button></h1>
+    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.29</small><button id="btnAbout" type="button" class="infobtn" aria-label="關於">ⓘ</button></h1>
     <button id="btnMonth" type="button">月曆</button>
     <button id="btnImport" type="button">匯入</button>
     <button id="btnSave" type="button" class="primary savebtn">存檔</button>
@@ -305,6 +305,12 @@ function cardOwed(id){
     if(r.recordType==="支出"&&r.repayCardId===id)v-=a;});
   return v;
 }
+function openingAssets(){
+  const bank=config.bankAccounts.reduce((a,b)=>a+(Number(b.openingBalance)||0),0);
+  const inv=config.investmentAccounts.reduce((a,b)=>a+(Number(b.openingBalance)||0),0);
+  const owed=config.creditCards.reduce((a,c)=>a+(Number(c.openingOwed)||0),0);
+  return (Number(config.cashOpening)||0)+bank+inv-owed;
+}
 function totalAssets(cashValue){
   const bank=config.bankAccounts.reduce((a,b)=>a+bankBalance(b.id),0);
   const inv=config.investmentAccounts.reduce((a,b)=>a+investBalance(b.id),0);
@@ -444,6 +450,8 @@ function renderOther(){
   config.investmentAccounts.forEach(b=>{h+='<div class="kv"><span>投資：'+esc(b.name)+'（成本）</span><b>'+fmt(investBalance(b.id))+'</b></div>';});
   config.creditCards.forEach(c=>{h+='<div class="kv"><span>信用卡尚欠：'+esc(c.name)+'</span><b>'+fmt(cardOwed(c.id))+'</b></div>';});
   h+='<div class="kv"><span><b>總資產（現金＋銀行＋投資－卡尚欠）</b></span><b>'+fmt(totalAssets(cashForTotal))+'</b></div>';
+  const growth=totalAssets(cashForTotal)-openingAssets();
+  h+='<div class="kv"><span>今年資產成長（vs 年初 '+fmt(openingAssets())+'）</span><b class="'+(growth<0?"neg":"pos")+'">'+(growth>0?"+":"")+fmt(growth)+'</b></div>';
   h+=renderStats(true);
   // 信用卡還款（每月輸入，負債沖銷）
   const ym=selected.slice(0,7);
@@ -841,7 +849,7 @@ function init(){
   $("#remarkInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendRemark();});
   $("#btnAbout").onclick=()=>{
     const md=buildMarkdown();const kb=Math.max(1,Math.round(new Blob([md]).size/1024));
-    $("#aboutDialog").innerHTML='<h2 style="margin:0 0 10px">翰斯記帳 v2.28</h2>'
+    $("#aboutDialog").innerHTML='<h2 style="margin:0 0 10px">翰斯記帳 v2.29</h2>'
       +'<div class="kv"><span>帳本年份</span><b>'+config.year+'</b></div>'
       +'<div class="kv"><span>上次存檔</span><b>'+fmtTime(metaState.lastSaved)+'</b></div>'
       +'<div class="kv"><span>上次異動</span><b>'+fmtTime(metaState.lastModified)+'</b></div>'
