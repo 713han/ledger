@@ -74,7 +74,7 @@ textarea.json{font-family:ui-monospace,monospace;font-size:13px;min-height:110px
 <body>
 <header>
   <div class="toprow">
-    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.30</small><button id="btnAbout" type="button" class="infobtn" aria-label="關於">ⓘ</button></h1>
+    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.31</small><button id="btnAbout" type="button" class="infobtn" aria-label="關於">ⓘ</button></h1>
     <button id="btnMonth" type="button">月曆</button>
     <button id="btnImport" type="button">匯入</button>
     <button id="btnSave" type="button" class="primary savebtn">存檔</button>
@@ -457,6 +457,7 @@ function renderOther(){
     const unreal=mvAccounts.reduce((a,b)=>a+(Number(b.marketValue)-investBalance(b.id)),0);
     h+='<div class="kv"><span>未實現損益（市值－成本）</span><b class="'+(unreal<0?"neg":"pos")+'">'+(unreal>0?"+":"")+fmt(unreal)+'</b></div>';
     h+='<div class="kv"><span>含市值資產成長</span><b class="'+(growth+unreal<0?"neg":"pos")+'">'+(growth+unreal>0?"+":"")+fmt(growth+unreal)+'</b></div>';
+    h+='<div class="kv"><span><b>含市值總資產</b></span><b>'+fmt(totalAssets(cashForTotal)+unreal)+'</b></div>';
   }
   h+=renderStats(true);
   // 信用卡還款（每月輸入，負債沖銷）
@@ -855,7 +856,7 @@ function init(){
   $("#remarkInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendRemark();});
   $("#btnAbout").onclick=()=>{
     const md=buildMarkdown();const kb=Math.max(1,Math.round(new Blob([md]).size/1024));
-    $("#aboutDialog").innerHTML='<h2 style="margin:0 0 10px">翰斯記帳 v2.30</h2>'
+    $("#aboutDialog").innerHTML='<h2 style="margin:0 0 10px">翰斯記帳 v2.31</h2>'
       +'<div class="kv"><span>帳本年份</span><b>'+config.year+'</b></div>'
       +'<div class="kv"><span>上次存檔</span><b>'+fmtTime(metaState.lastSaved)+'</b></div>'
       +'<div class="kv"><span>上次異動</span><b>'+fmtTime(metaState.lastModified)+'</b></div>'
