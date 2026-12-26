@@ -74,7 +74,7 @@ textarea.json{font-family:ui-monospace,monospace;font-size:13px;min-height:110px
 <body>
 <header>
   <div class="toprow">
-    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.29</small><button id="btnAbout" type="button" class="infobtn" aria-label="關於">ⓘ</button></h1>
+    <h1>翰斯記帳 <small style="font-size:.45em;opacity:.55;font-weight:normal">v2.30</small><button id="btnAbout" type="button" class="infobtn" aria-label="關於">ⓘ</button></h1>
     <button id="btnMonth" type="button">月曆</button>
     <button id="btnImport" type="button">匯入</button>
     <button id="btnSave" type="button" class="primary savebtn">存檔</button>
@@ -117,16 +117,16 @@ const store=(typeof localStorage!=="undefined")?localStorage:(()=>{const m={};re
 const CSV_FIELDS=["id","date","recordType","category","subcategory","name","amount","fundSource","countInStats","advanceFor","repayCardId","paymentMethod","note","source","createdAt","creditCardId","bankAccountId"];
 const DEFAULT_THEME={accent:"#2563eb",accentSoft:"#1e2a3d",text:"#f2f5f9",muted:"#9aa7b5",line:"#2a3442",danger:"#f28b82",dangerBg:"#b3261e",onDanger:"#ffffff",warning:"#d97706",background:"#0b0e13",surface:"#151b24",onAccent:"#ffffff"}; // 阿毛專屬色：黑底白字、藍底白字
 const THEME_VARS={accent:"--green",accentSoft:"--green2",text:"--ink",muted:"--muted",line:"--line",danger:"--red",dangerBg:"--redbg",onDanger:"--onred",warning:"--warn",background:"--bg",surface:"--surface",onAccent:"--onaccent"};
-const DEFAULT_AUTO_NO_COUNT=["支出:轉帳","支出:信用卡繳款","支出:投資","支出:特殊/借貸支出","收入:轉入","收入:投資","收入:借貸收入"];
+const DEFAULT_AUTO_NO_COUNT=["支出:轉帳","支出:信用卡繳款","支出:投資/買進","支出:投資/賣出","支出:特殊/借貸支出","收入:轉入","收入:投資","收入:借貸收入"];
 const DEFAULT_CONFIG={
   version:2,
   year:new Date().getFullYear(),
-  expenseCategories:{"飲食費用":["早餐","午餐","晚餐","下午茶","宵夜","點心","飲料","零食"],"生活":["民生必須品","家具","家電","醫療","日用雜費"],"交通費用":["自用車","大眾運輸","過路、停車費","其他"],"治裝費":["美容、美髮","衣物","其他"],"娛樂費":["展覽","出版品","住宿","入場卷"],"其他費用":["電子產品","郵寄、運費","閱讀","課程、進修"],"固定支出":["保險","水電","電信費","車貸","稅金"],"轉帳":["轉出","提款"],"投資":["買進","賣出","投資損益"],"特殊":["婚喪喜慶","借貸支出","墊款","零用錢","非預定支出","退換貨"]},
-  incomeCategories:["薪資","借貸收入","中獎","拍賣","轉入","投資","其他"],
+  expenseCategories:{"飲食費用":["早餐","午餐","晚餐","下午茶","宵夜","點心","飲料","零食"],"生活":["民生必須品","家具","家電","醫療","日用雜費"],"交通費用":["自用車","大眾運輸","過路、停車費","其他"],"治裝費":["美容、美髮","衣物","其他"],"娛樂費":["展覽","出版品","住宿","入場卷"],"其他費用":["電子產品","郵寄、運費","閱讀","課程、進修"],"固定支出":["保險","水電","電信費","車貸","稅金"],"轉帳":["轉出","提款"],"投資":["買進","賣出","賣出虧損"],"特殊":["婚喪喜慶","借貸支出","墊款","零用錢","非預定支出","退換貨"]},
+  incomeCategories:["薪資","借貸收入","中獎","拍賣","轉入","投資","賣出獲利","其他"],
   autoNoCount:[...DEFAULT_AUTO_NO_COUNT],
   creditCards:[{id:"card1",name:"信用卡",openingOwed:0}],
   bankAccounts:[{id:"bank1",name:"銀行帳戶",openingBalance:0}],
-  investmentAccounts:[{id:"invest1",name:"投資帳戶",openingBalance:0}],
+  investmentAccounts:[{id:"invest1",name:"投資帳戶",openingBalance:0,marketValue:0}],
   advancePersons:["家人"],
   cashOpening:0,
   theme:{...DEFAULT_THEME},
@@ -145,7 +145,7 @@ function normalizeConfig(c){
   cfg.creditCards=(cfg.creditCards||[]).map(x=>({id:String(x.id),name:String(x.name||x.id),openingOwed:Number(x.openingOwed)||0}));
   cfg.bankAccounts=(cfg.bankAccounts||[]).map(x=>({id:String(x.id),name:String(x.name||x.id),openingBalance:Number(x.openingBalance)||0}));
   if(!Array.isArray(cfg.investmentAccounts))cfg.investmentAccounts=structuredClone(DEFAULT_CONFIG.investmentAccounts);
-  cfg.investmentAccounts=cfg.investmentAccounts.map(x=>({id:String(x.id),name:String(x.name||x.id),openingBalance:Number(x.openingBalance)||0}));
+  cfg.investmentAccounts=cfg.investmentAccounts.map(x=>({id:String(x.id),name:String(x.name||x.id),openingBalance:Number(x.openingBalance)||0,marketValue:Number(x.marketValue)||0}));
   if(!Array.isArray(cfg.advancePersons))cfg.advancePersons=["家人"];
   cfg.cashOpening=Number(cfg.cashOpening)||0;
   if(!Array.isArray(cfg.paymentMethods))cfg.paymentMethods=[...DEFAULT_CONFIG.paymentMethods];
@@ -452,6 +452,12 @@ function renderOther(){
   h+='<div class="kv"><span><b>總資產（現金＋銀行＋投資－卡尚欠）</b></span><b>'+fmt(totalAssets(cashForTotal))+'</b></div>';
   const growth=totalAssets(cashForTotal)-openingAssets();
   h+='<div class="kv"><span>今年資產成長（vs 年初 '+fmt(openingAssets())+'）</span><b class="'+(growth<0?"neg":"pos")+'">'+(growth>0?"+":"")+fmt(growth)+'</b></div>';
+  const mvAccounts=config.investmentAccounts.filter(b=>Number(b.marketValue)>0);
+  if(mvAccounts.length){
+    const unreal=mvAccounts.reduce((a,b)=>a+(Number(b.marketValue)-investBalance(b.id)),0);
+    h+='<div class="kv"><span>未實現損益（市值－成本）</span><b class="'+(unreal<0?"neg":"pos")+'">'+(unreal>0?"+":"")+fmt(unreal)+'</b></div>';
+    h+='<div class="kv"><span>含市值資產成長</span><b class="'+(growth+unreal<0?"neg":"pos")+'">'+(growth+unreal>0?"+":"")+fmt(growth+unreal)+'</b></div>';
+  }
   h+=renderStats(true);
   // 信用卡還款（每月輸入，負債沖銷）
   const ym=selected.slice(0,7);
@@ -537,7 +543,7 @@ function renderSettings(){
   +'<label>現金期初（年初手上現金，差額永遠在、沖銷去支出收入填）</label><input id="setCashOpening" inputmode="numeric" value="'+esc(config.cashOpening||0)+'">'
   +'<label>信用卡（一行一張，格式 id|名稱|年初未出帳）</label><textarea class="json" id="setCards">'+esc(config.creditCards.map(c=>c.id+"|"+c.name+"|"+(c.openingOwed||0)).join("\n"))+'</textarea>'
   +'<label>銀行帳戶（一行一個，格式 id|名稱|期初餘額）</label><textarea class="json" id="setBanks">'+esc(config.bankAccounts.map(b=>b.id+"|"+b.name+"|"+(b.openingBalance||0)).join("\n"))+'</textarea>'
-  +'<label>投資帳戶（一行一個，格式 id|名稱|期初金額）</label><textarea class="json" id="setInvests">'+esc(config.investmentAccounts.map(b=>b.id+"|"+b.name+"|"+(b.openingBalance||0)).join("\n"))+'</textarea>'
+  +'<label>投資帳戶（一行一個，格式 id|名稱|期初成本|市值，市值可空、年底填）</label><textarea class="json" id="setInvests">'+esc(config.investmentAccounts.map(b=>b.id+"|"+b.name+"|"+(b.openingBalance||0)+"|"+(b.marketValue||"")).join("\n"))+'</textarea>'
   +'<label>墊款對象（一行一個）</label><textarea class="json" id="setAdvancePersons">'+esc(config.advancePersons.join("\n"))+'</textarea>'
   +'<label>電子支付方式（一行一個）</label><textarea class="json" id="setPays">'+esc(config.paymentMethods.join("\n"))+'</textarea>'
   +'<label>支出分類 JSON（大分類：[子分類]）</label><textarea class="json" id="setCats">'+esc(JSON.stringify(config.expenseCategories,null,1))+'</textarea>'
@@ -560,7 +566,7 @@ function renderSettings(){
       const year=Number($("#setYear").value);
       if(!Number.isInteger(year)||year<1900||year>2200)throw new Error("年份不對");
       const parseAcc=(text,field)=>text.split("\n").map(s=>s.trim()).filter(Boolean).map(line=>{
-        const p=line.split("|");const o={id:p[0].trim(),name:(p[1]||p[0]).trim()};o[field]=Number(p[2]||0)||0;return o;});
+        const p=line.split("|");const o={id:p[0].trim(),name:(p[1]||p[0]).trim()};o[field]=Number(p[2]||0)||0;if(p[3]!==undefined&&p[3].trim()!=="")o.marketValue=Number(p[3])||0;return o;});
       config=normalizeConfig(Object.assign({},config,{
         year,cashOpening:Number($("#setCashOpening").value)||0,expenseCategories:cats,
         incomeCategories:$("#setIncCats").value.split("\n").map(s=>s.trim()).filter(Boolean),
@@ -849,7 +855,7 @@ function init(){
   $("#remarkInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendRemark();});
   $("#btnAbout").onclick=()=>{
     const md=buildMarkdown();const kb=Math.max(1,Math.round(new Blob([md]).size/1024));
-    $("#aboutDialog").innerHTML='<h2 style="margin:0 0 10px">翰斯記帳 v2.29</h2>'
+    $("#aboutDialog").innerHTML='<h2 style="margin:0 0 10px">翰斯記帳 v2.30</h2>'
       +'<div class="kv"><span>帳本年份</span><b>'+config.year+'</b></div>'
       +'<div class="kv"><span>上次存檔</span><b>'+fmtTime(metaState.lastSaved)+'</b></div>'
       +'<div class="kv"><span>上次異動</span><b>'+fmtTime(metaState.lastModified)+'</b></div>'
